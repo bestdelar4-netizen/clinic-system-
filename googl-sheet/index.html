@@ -6,6 +6,7 @@
 <title>سجل العيادة</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
+body{direction:rtl}
 :root{--bg:#e9f2f3;--card:#fff;--ink:#0b2b33;--mute:#5f7d86;--line:#d6e5e8;--hero:#055b63;--hero-ink:#fff;--brand:#079a9f;--brand-ink:#fff;--soft:#d9f1f1;--amber:#b25e09;--amber-bg:#fdecd2;--ok:#17814a;--ok-bg:#d8f2e3;--danger:#c0392b;--glow:#ffd36b;--shadow:0 10px 26px rgba(5,91,99,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#061014;--card:#0e2027;--ink:#e9f6f7;--mute:#86a6af;--line:#1c3841;--hero:#07262d;--brand:#2fd4c8;--brand-ink:#032a2c;--soft:#11373d;--amber:#f5b765;--amber-bg:#3b2a12;--ok:#6fe0a2;--ok-bg:#12382a;--danger:#ff8f85;--glow:#2fd4c8;--shadow:0 0 0 1px rgba(47,212,200,.07);color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#061014;--card:#0e2027;--ink:#e9f6f7;--mute:#86a6af;--line:#1c3841;--hero:#07262d;--brand:#2fd4c8;--brand-ink:#032a2c;--soft:#11373d;--amber:#f5b765;--amber-bg:#3b2a12;--ok:#6fe0a2;--ok-bg:#12382a;--danger:#ff8f85;--glow:#2fd4c8;--shadow:0 0 0 1px rgba(47,212,200,.07);color-scheme:dark}
@@ -92,8 +93,20 @@ textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 <div class="back" id="back"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <script>
+document.documentElement.setAttribute("dir","rtl");
 var KEY="clinic-data-v1",S={patients:[],appts:[]},tab="appts",q="",armed=null,sheet=null,pre="",npid="";
-function api(m,u,b){return fetch(u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json()})}
+function api(m,u,b){return new Promise(function(res,rej){
+  var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej),x;
+  if(u==="/api/data")r.getData();
+  else if(m==="POST"&&u==="/api/patients")r.addPatient(b.name,b.phone);
+  else if(m==="POST"&&(x=u.match(/^\/api\/patients\/([^\/]+)\/visit$/)))r.addVisit(x[1],b.date);
+  else if(m==="POST"&&u==="/api/appts")r.addAppt(b);
+  else if(m==="POST"&&(x=u.match(/^\/api\/patients\/([^\/]+)\/notes$/)))r.addNote(x[1],b);
+  else if(m==="DELETE"&&(x=u.match(/^\/api\/notes\/([^\/]+)$/)))r.delNote(x[1]);
+  else if(m==="POST"&&(x=u.match(/^\/api\/appts\/([^\/]+)\/came$/)))r.came(x[1]);
+  else if(m==="DELETE"&&(x=u.match(/^\/api\/patients\/([^\/]+)$/)))r.delPatient(x[1]);
+  else if(m==="DELETE"&&(x=u.match(/^\/api\/appts\/([^\/]+)$/)))r.delAppt(x[1]);
+  else rej(new Error("bad call"))})}
 function load(){return api("GET","/api/data").then(function(d){S=d;render()}).catch(function(){})}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -180,7 +193,7 @@ document.getElementById("theme").onclick=function(){TH=curTheme()==="dark"?"ligh
 applyTheme();
 render();
 load();
-setInterval(load,15000);
+setInterval(load,30000);
 </script>
 </body>
 </html>

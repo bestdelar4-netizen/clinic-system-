@@ -1,0 +1,18 @@
+تشغيل برنامج العيادة على جوجل شيت (مجاني - بدون تثبيت)
+
+1) ادخل على sheets.new (بحساب جيميل) - هيفتح لك جدول جديد. سمّيه "سجل العيادة".
+2) من القائمة فوق: Extensions (الإضافات) ثم Apps Script.
+3) امسح الكود الموجود، والصق محتوى ملف Code.gs، واضغط Save.
+4) اضغط علامة + جنب Files، واختار HTML، وسمّيه  index  بالظبط (بدون .html).
+   امسح اللي جواه والصق محتوى ملف index.html، واضغط Save.
+5) اضغط Deploy (فوق يمين) ثم New deployment.
+   - اضغط علامة الترس واختار Web app.
+   - Execute as:  User accessing the web app
+   - Who has access:  Anyone with Google account
+   - اضغط Deploy ووافق على الصلاحيات (Authorize).
+6) هيطلع لك رابط Web app URL. افتحه واحفظه على الموبايل (Add to Home screen).
+
+الخصوصية: مين يقدر يفتح البرنامج؟ بس الناس اللي عملتلهم Share للجدول (زر Share في الشيت).
+شارك الجدول مع السكرتيرة بس، وغيرهم مش هيقدروا يشوفوا أي بيانات.
+
+أي تعديل في الكود بعد كده: Deploy ثم Manage deployments ثم Edit ثم New version.
