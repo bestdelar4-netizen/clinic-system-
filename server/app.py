@@ -829,7 +829,7 @@ def update_appointment(appointment_id):
 
 
 @app.get("/api/visits")
-@auth_required()
+@auth_required({"clinic_admin", "doctor"})
 @license_required("visits")
 def list_visits():
     patient_id = request.args.get("patient_id", type=int)
