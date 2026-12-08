@@ -15,6 +15,8 @@ Run from this folder:
 python -m flask --app app init-db
 python -m flask --app app create-admin
 python -m flask --app app run --host 127.0.0.1 --port 5000
+
+Then open `http://127.0.0.1:5000/` to use the Arabic Clinic Pro dashboard.
 ```
 
 The administrator setup prompts for a clinic name, username, display name, and password. Use a unique username for each clinic until the login screen gains an explicit clinic selector/code.
@@ -29,10 +31,15 @@ The administrator setup prompts for a clinic name, username, display name, and p
 - `POST /api/patients` with `full_name` and optional `phone`, `birth_date`, `sex`
 - `GET /api/appointments`
 - `POST /api/appointments` with `patient_id`, `starts_at`, and optional `doctor_id`, `reason`
+- `GET /api/users` (clinic admin only)
+- `POST /api/users` (clinic admin only)
+- `GET /api/invoices`, `GET /api/invoices/<id>`, `POST /api/invoices`
+- `POST /api/invoices/<id>/payments` (clinic admin and receptionist)
+- `GET /api/reports/financial?date=YYYY-MM-DD` (clinic admin only)
 
 ## Important limitations
 
-This is a migration foundation, not a production release. The current browser UI has not yet been connected to these APIs. Invoice/payment workflows, reports, user-management screens, cryptographic clinic activation, backup/restore, CSRF/CORS policy, login throttling, password reset, database migrations, and automated security tests are still required.
+This is a migration foundation, not a production release. The new `web/index.html` dashboard is served by Flask and connects to login, patient, staff, invoice, payment, and financial-report APIs. The legacy `clinic.html` remains a localStorage prototype. Cryptographic clinic activation, backup/restore, CSRF/CORS policy, login throttling, password reset, database migrations, broader automated security tests, and production deployment hardening are still required.
 
 Do not expose the development server to the public internet or store real patient records until the remaining security and deployment work is complete. Configure HTTPS, secrets, firewall rules, backups, retention, and access controls before deployment.
 
@@ -67,3 +74,14 @@ python -m unittest discover -s tests -v
 ```
 
 **تنبيه:** هذه مرحلة تطوير وليست اعتماداً إنتاجياً. يجب تشغيل الاختبارات ومراجعة الصلاحيات والنسخ الاحتياطي والتشفير والإعدادات الأمنية قبل إدخال بيانات مرضى حقيقية.
+
+
+## Automated tests
+
+Run from this folder:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+A GitHub Actions workflow is configured at `.github/workflows/clinic-api-tests.yml`. Confirm a completed run in the repository Actions tab before treating the checks as passed.
