@@ -28,11 +28,6 @@
 7. Implement encrypted export/import with a recoverable per-clinic backup key and validate restore on a clean installation.
 8. Add automated tests for repository operations, schema migrations, permissions, and financial calculations.
 9. Build the APK and test login, CRUD, reports, licensing, backup, and restore on a real Android device in airplane mode.
-4. Implement local password hashing/session handling and enforce the same role permissions as the Windows backend. The receptionist must never read medical visit records.
-5. Verify Ed25519 activation locally using only the public key. Never ship the private signing key in either client.
-6. Implement encrypted export/import with a recoverable per-clinic backup key and validate restore on a clean installation.
-7. Add automated tests for repository operations, schema migrations, permissions, and financial calculations.
-8. Build the APK and test login, CRUD, reports, licensing, backup, and restore on a real Android device in airplane mode.
 
 ## Data separation
 
