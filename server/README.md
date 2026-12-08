@@ -95,3 +95,32 @@ A GitHub Actions workflow is configured at `.github/workflows/clinic-api-tests.y
 
 The current dashboard still needs its appointments and visit screens connected to these endpoints. These endpoints are a backend milestone, not a production-readiness claim.
 
+## Encrypted clinic backup and restore
+
+The administrator-only endpoints are:
+
+- `GET /api/admin/backup` — downloads an encrypted backup containing records for the authenticated clinic only.
+- `POST /api/admin/restore` — accepts multipart form data with a file field named `backup`; validates the encrypted file and clinic ID, then restores the clinic's records in one database transaction.
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Generate a Fernet key once on the trusted server:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Set the resulting key as the server environment variable `CLINIC_BACKUP_KEY` before starting Flask. On Windows Command Prompt, for the current terminal session:
+
+```cmd
+set CLINIC_BACKUP_KEY=PASTE_THE_GENERATED_KEY_HERE
+```
+
+Keep this key outside the repository, source code, APK, and backups. Store it securely and keep a protected recovery copy: losing it makes encrypted backups unrecoverable. Use a different key per deployment and rotate only with a planned backup migration. The API returns HTTP 503 when no valid key is configured.
+
+Restore replaces the selected clinic's current users and business records with the backup contents, invalidates existing login sessions, and requires users to sign in again. Always test restoration on a separate test database before relying on backups in production. These endpoints are a development milestone; production deployment still needs operational access controls, secure HTTPS, key management, backup retention, and recovery drills.
+
