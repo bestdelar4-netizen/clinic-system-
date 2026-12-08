@@ -1,8 +1,13 @@
+import base64
+import json
 import os
 import tempfile
+from datetime import datetime, timedelta, timezone
 import unittest
 
 import app as clinic_app
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from werkzeug.security import generate_password_hash
 
 
@@ -11,6 +16,13 @@ class WorkflowTests(unittest.TestCase):
         handle, self.path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
         self.old_path = clinic_app.DB_PATH
+        self.old_public_key = os.environ.get("CLINIC_LICENSE_PUBLIC_KEY")
+        self.license_private = Ed25519PrivateKey.generate()
+        public = self.license_private.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw
+        )
+        os.environ["CLINIC_LICENSE_PUBLIC_KEY"] = base64.urlsafe_b64encode(public).decode("ascii").rstrip("=")
         clinic_app.DB_PATH = self.path
         clinic_app.init_db()
         db = clinic_app.connect_db()
@@ -37,9 +49,24 @@ class WorkflowTests(unittest.TestCase):
         })
         self.assertEqual(login.status_code, 200)
         self.headers = {"Authorization": "Bearer " + login.get_json()["token"]}
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        payload = {
+            "clinic_id": clinic_id, "license_id": "WORKFLOW-TEST",
+            "issued_at": now.isoformat(),
+            "expires_at": (now + timedelta(days=30)).isoformat(),
+            "features": ["appointments", "visits"]
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        code = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") + "." + base64.urlsafe_b64encode(self.license_private.sign(raw)).decode("ascii").rstrip("=")
+        activated = self.client.post("/api/license/activate", headers=self.headers, json={"code": code})
+        self.assertEqual(activated.status_code, 200, activated.get_json())
 
     def tearDown(self):
         clinic_app.DB_PATH = self.old_path
+        if self.old_public_key is None:
+            os.environ.pop("CLINIC_LICENSE_PUBLIC_KEY", None)
+        else:
+            os.environ["CLINIC_LICENSE_PUBLIC_KEY"] = self.old_public_key
         for suffix in ("", "-wal", "-shm"):
             target = self.path + suffix
             if os.path.exists(target):
