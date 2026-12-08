@@ -60,6 +60,7 @@ class BillingApiTests(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Clinic Pro", response.data)
+        response.close()
 
     def test_admin_can_list_only_safe_user_fields(self):
         response = self.client.get("/api/users", headers=self.headers)
