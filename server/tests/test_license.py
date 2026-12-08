@@ -96,5 +96,40 @@ class LicenseActivationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
 
+    def test_business_api_requires_active_license(self):
+        response = self.client.get("/api/patients", headers=self.headers)
+        self.assertEqual(response.status_code, 402)
+
+    def test_business_api_checks_feature_entitlement(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        payload = {
+            "clinic_id": self.clinic_id,
+            "license_id": "PATIENTS-ONLY",
+            "issued_at": now.isoformat(),
+            "expires_at": (now + timedelta(days=30)).isoformat(),
+            "features": ["patients"]
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        code = b64(raw) + "." + b64(self.private.sign(raw))
+        activated = self.client.post("/api/license/activate", headers=self.headers,
+                                     json={"code": code})
+        self.assertEqual(activated.status_code, 200)
+        self.assertEqual(self.client.get("/api/patients", headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get("/api/invoices", headers=self.headers).status_code, 403)
+
+    def test_expired_license_blocks_business_api(self):
+        db = clinic_app.connect_db()
+        expired = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        db.execute("""
+            INSERT INTO licenses(clinic_id,license_code_hash,status,expires_at,activated_at,license_payload)
+            VALUES(?,?,'active',?,?,?)
+        """, (self.clinic_id, "expired-hash", expired, clinic_app.now_utc(),
+              json.dumps({"features": ["patients"]})))
+        db.commit()
+        db.close()
+        response = self.client.get("/api/patients", headers=self.headers)
+        self.assertEqual(response.status_code, 402)
+
+
 if __name__ == "__main__":
     unittest.main()
