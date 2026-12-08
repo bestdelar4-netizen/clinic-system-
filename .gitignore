@@ -21,3 +21,8 @@ Thumbs.db
 # Offline license signing secrets (never commit)
 *license-private*.pem
 clinic-license-private.pem
+
+# Desktop build outputs
+.build-venv/
+build/
+dist/
