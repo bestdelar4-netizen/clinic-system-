@@ -39,7 +39,7 @@ The administrator setup prompts for a clinic name, username, display name, and p
 
 ## Important limitations
 
-This is a migration foundation, not a production release. The new `web/index.html` dashboard is served by Flask and connects to login, patient, staff, invoice, payment, and financial-report APIs. The legacy `clinic.html` remains a localStorage prototype. Cryptographic clinic activation, backup/restore, CSRF/CORS policy, login throttling, password reset, database migrations, broader automated security tests, and production deployment hardening are still required.
+This is a migration foundation, not a production release. The new `web/index.html` dashboard is served by Flask and connects to login, patient, staff, invoice, payment, and financial-report APIs. The legacy `clinic.html` remains a localStorage prototype. Signed clinic activation and feature-level license enforcement, plus encrypted clinic-scoped backup/restore, are implemented as development foundations. CSRF/CORS policy, login throttling, password reset, formal database migrations, broader automated security tests, and production deployment hardening are still required.
 
 Do not expose the development server to the public internet or store real patient records until the remaining security and deployment work is complete. Configure HTTPS, secrets, firewall rules, backups, retention, and access controls before deployment.
 
@@ -122,7 +122,7 @@ set CLINIC_BACKUP_KEY=PASTE_THE_GENERATED_KEY_HERE
 
 Keep this key outside the repository, source code, APK, and backups. Store it securely and keep a protected recovery copy: losing it makes encrypted backups unrecoverable. Use a different key per deployment and rotate only with a planned backup migration. The API returns HTTP 503 when no valid key is configured.
 
-Restore replaces the selected clinic's current users and business records with the backup contents, invalidates existing login sessions, and requires users to sign in again. Always test restoration on a separate test database before relying on backups in production. These endpoints are a development milestone; production deployment still needs operational access controls, secure HTTPS, key management, backup retention, and recovery drills.
+Restore replaces the selected clinic's current users and business records with the backup contents, rejects snapshots without an active clinic administrator, invalidates existing login sessions, and requires users to sign in again. Always test restoration on a separate test database before relying on backups in production. These endpoints are a development milestone; production deployment still needs operational access controls, secure HTTPS, key management, backup retention, and recovery drills.
 
 ## Offline clinic license activation
 
@@ -146,5 +146,5 @@ The command prints a signed code. Give that code only to the matching clinic adm
 
 The administrator enters the code in the dashboard's **تفعيل العيادة** screen. API endpoints are `POST /api/license/activate` and `GET /api/license/status`. Activation checks the signature, clinic ID, dates, and supported features.
 
-Important: this is the signed activation and status foundation. Feature entitlements are not yet enforced across every business API route; that enforcement and expiry handling must be completed and tested before commercial release.
+Business API routes now enforce an active license and the required feature entitlement. An expired or missing license returns HTTP 402; a license without the requested feature returns HTTP 403. Activation and status endpoints remain accessible to authenticated clinic administrators so a clinic can renew its license. This is a development implementation and still needs security review and commercial release testing.
 
