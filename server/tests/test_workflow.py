@@ -124,6 +124,64 @@ class WorkflowTests(unittest.TestCase):
         response = self.client.get("/api/visits", headers=headers)
         self.assertEqual(response.status_code, 403)
 
+
+    def test_doctor_only_sees_own_appointments_and_visits(self):
+        db = clinic_app.connect_db()
+        try:
+            clinic_id = db.execute("SELECT id FROM clinics WHERE name = ?", ("Test Clinic",)).fetchone()["id"]
+            doctor_id = db.execute(
+                """INSERT INTO users(clinic_id, username, password_hash, role, display_name, created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (clinic_id, "doctor-one", generate_password_hash("Doctor-Password-123"),
+                 "doctor", "Doctor One", clinic_app.now_utc())
+            ).lastrowid
+            other_doctor_id = db.execute(
+                """INSERT INTO users(clinic_id, username, password_hash, role, display_name, created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (clinic_id, "doctor-two", generate_password_hash("Doctor-Password-456"),
+                 "doctor", "Doctor Two", clinic_app.now_utc())
+            ).lastrowid
+            own_appointment = db.execute(
+                """INSERT INTO appointments(clinic_id,patient_id,doctor_id,starts_at,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (clinic_id, self.patient_id, doctor_id, "2026-12-10T10:00", clinic_app.now_utc())
+            ).lastrowid
+            db.execute(
+                """INSERT INTO appointments(clinic_id,patient_id,doctor_id,starts_at,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (clinic_id, self.patient_id, other_doctor_id, "2026-12-10T11:00", clinic_app.now_utc())
+            )
+            db.execute(
+                """INSERT INTO visits(clinic_id,patient_id,doctor_id,complaint,diagnosis,prescription,visit_at,created_at)
+                   VALUES(?,?,?,?,?,?,?,?)""",
+                (clinic_id, self.patient_id, doctor_id, "Own complaint", "Own diagnosis", "Own plan",
+                 clinic_app.now_utc(), clinic_app.now_utc())
+            )
+            db.execute(
+                """INSERT INTO visits(clinic_id,patient_id,doctor_id,complaint,diagnosis,prescription,visit_at,created_at)
+                   VALUES(?,?,?,?,?,?,?,?)""",
+                (clinic_id, self.patient_id, other_doctor_id, "Other complaint", "Other diagnosis", "Other plan",
+                 clinic_app.now_utc(), clinic_app.now_utc())
+            )
+            db.commit()
+        finally:
+            db.close()
+        login = self.client.post("/api/auth/login", json={
+            "username": "doctor-one", "password": "Doctor-Password-123"
+        })
+        self.assertEqual(login.status_code, 200)
+        headers = {"Authorization": "Bearer " + login.get_json()["token"]}
+        appointments = self.client.get("/api/appointments", headers=headers).get_json()["items"]
+        visits = self.client.get("/api/visits", headers=headers).get_json()["items"]
+        self.assertEqual([item["id"] for item in appointments], [own_appointment])
+        self.assertEqual(len(visits), 1)
+        self.assertEqual(visits[0]["diagnosis"], "Own diagnosis")
+        forbidden = self.client.patch(
+            f"/api/appointments/{own_appointment + 1}", headers=headers,
+            json={"status": "checked_in"}
+        )
+        self.assertEqual(forbidden.status_code, 404)
+
     def test_invalid_status_is_rejected(self):
         response = self.client.patch("/api/appointments/1", headers=self.headers,
                                      json={"status": "invalid"})
