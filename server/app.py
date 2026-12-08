@@ -14,7 +14,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-WEB_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "web"))
+WEB_DIR = os.environ.get("CLINIC_WEB_DIR", os.path.abspath(os.path.join(BASE_DIR, "..", "web")))
 DB_PATH = os.environ.get("CLINIC_DB_PATH", os.path.join(BASE_DIR, "clinic.db"))
 TOKEN_DAYS = int(os.environ.get("CLINIC_TOKEN_DAYS", "7"))
 ROLES = {"clinic_admin", "doctor", "receptionist"}
