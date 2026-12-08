@@ -114,9 +114,13 @@ class BillingApiTests(unittest.TestCase):
         """, (other_clinic, "مريض آخر", clinic_app.now_utc(), clinic_app.now_utc()))
         db.commit()
         db.close()
-        response = self.client.get(f"/api/invoices/{invoice['id']}", headers=self.headers)
-        self.assertEqual(response.status_code, 200)
-        self.assertNotEqual(other_clinic, self.clinic_id)
+        other_login = self.client.post("/api/auth/login", json={
+            "username": "other-admin", "password": "Other-Password-12345"
+        })
+        self.assertEqual(other_login.status_code, 200)
+        other_headers = {"Authorization": "Bearer " + other_login.get_json()["token"]}
+        response = self.client.get(f"/api/invoices/{invoice['id']}", headers=other_headers)
+        self.assertEqual(response.status_code, 404)
 
     def test_financial_report_and_role_protection(self):
         invoice = self.create_invoice().get_json()
