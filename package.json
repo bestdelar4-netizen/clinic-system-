@@ -9,6 +9,7 @@
     "android:icon": "node scripts/apply-android-icon.mjs"
   },
   "dependencies": {
+    "@capacitor-community/sqlite": "^6.0.2",
     "@capacitor/android": "^6.1.0",
     "@capacitor/cli": "^6.1.0",
     "@capacitor/core": "^6.1.0"
