@@ -85,3 +85,13 @@ python -m unittest discover -s tests -v
 ```
 
 A GitHub Actions workflow is configured at `.github/workflows/clinic-api-tests.yml`. Confirm a completed run in the repository Actions tab before treating the checks as passed.
+
+## Appointment and visit workflow
+
+- `PATCH /api/appointments/<id>` — update a booking status. Allowed values: `scheduled`, `checked_in`, `completed`, `cancelled`, `no_show`.
+- `GET /api/visits?patient_id=<id>` — list visit records for the current clinic, optionally filtered to one patient.
+- `POST /api/visits` — create a visit with `patient_id` and optional `appointment_id`, `complaint`, `diagnosis`, and `prescription`. Only clinic administrators and doctors can create clinical visit records. If a visit is linked to an appointment, the appointment is marked completed.
+- The API checks that the patient and any linked appointment belong to the authenticated clinic, and that the appointment belongs to the same patient.
+
+The current dashboard still needs its appointments and visit screens connected to these endpoints. These endpoints are a backend milestone, not a production-readiness claim.
+
