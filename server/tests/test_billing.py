@@ -159,6 +159,18 @@ class BillingApiTests(unittest.TestCase):
         })
         self.assertEqual(other_login.status_code, 200)
         other_headers = {"Authorization": "Bearer " + other_login.get_json()["token"]}
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        other_payload = {
+            "clinic_id": other_clinic, "license_id": "OTHER-CLINIC-TEST",
+            "issued_at": now.isoformat(),
+            "expires_at": (now + timedelta(days=30)).isoformat(),
+            "features": ["invoices"]
+        }
+        other_raw = json.dumps(other_payload, sort_keys=True, separators=(",", ":")).encode()
+        other_code = base64.urlsafe_b64encode(other_raw).decode("ascii").rstrip("=") + "." + base64.urlsafe_b64encode(self.license_private.sign(other_raw)).decode("ascii").rstrip("=")
+        activation = self.client.post("/api/license/activate", headers=other_headers,
+                                      json={"code": other_code})
+        self.assertEqual(activation.status_code, 200, activation.get_json())
         response = self.client.get(f"/api/invoices/{invoice['id']}", headers=other_headers)
         self.assertEqual(response.status_code, 404)
 
