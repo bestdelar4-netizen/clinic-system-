@@ -124,3 +124,27 @@ Keep this key outside the repository, source code, APK, and backups. Store it se
 
 Restore replaces the selected clinic's current users and business records with the backup contents, invalidates existing login sessions, and requires users to sign in again. Always test restoration on a separate test database before relying on backups in production. These endpoints are a development milestone; production deployment still needs operational access controls, secure HTTPS, key management, backup retention, and recovery drills.
 
+## Offline clinic license activation
+
+The server verifies activation codes using Ed25519. The private signing key must remain on the seller's trusted offline machine; only the public verification key is configured on the clinic server.
+
+Generate a keypair once on the seller's private computer:
+
+```bash
+python tools/generate_license_keys.py
+```
+
+This creates `clinic-license-private.pem` and `clinic-license-public.txt`. Keep the private PEM offline and never commit it, upload it to the clinic server, or include it in an APK. Configure the public key text as the server environment variable `CLINIC_LICENSE_PUBLIC_KEY`.
+
+Generate a clinic-specific code (replace the clinic ID with the ID printed by the `create-admin` command):
+
+```bash
+python tools/generate_license.py --private-key clinic-license-private.pem --clinic-id 1 --days 365
+```
+
+The command prints a signed code. Give that code only to the matching clinic administrator. Supported feature names are `patients`, `appointments`, `visits`, `invoices`, `reports`, `backup`, and `staff`.
+
+The administrator enters the code in the dashboard's **تفعيل العيادة** screen. API endpoints are `POST /api/license/activate` and `GET /api/license/status`. Activation checks the signature, clinic ID, dates, and supported features.
+
+Important: this is the signed activation and status foundation. Feature entitlements are not yet enforced across every business API route; that enforcement and expiry handling must be completed and tested before commercial release.
+
