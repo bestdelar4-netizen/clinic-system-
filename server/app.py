@@ -419,6 +419,23 @@ def create_user():
         db.close()
 
 
+@app.get("/api/doctors")
+@auth_required()
+@license_required("appointments")
+def list_doctors():
+    db = connect_db()
+    try:
+        rows = db.execute("""
+            SELECT id, display_name
+            FROM users
+            WHERE clinic_id = ? AND role = 'doctor' AND active = 1
+            ORDER BY display_name
+        """, (g.user["clinic_id"],)).fetchall()
+        return jsonify({"items": [dict(row) for row in rows]})
+    finally:
+        db.close()
+
+
 @app.get("/api/patients")
 @auth_required()
 @license_required("patients")
@@ -468,9 +485,10 @@ def list_appointments():
     try:
         rows = db.execute("""
             SELECT a.id, a.patient_id, p.full_name AS patient_name, a.doctor_id,
-                   a.starts_at, a.status, a.reason
+                   d.display_name AS doctor_name, a.starts_at, a.status, a.reason
             FROM appointments a
             JOIN patients p ON p.id = a.patient_id AND p.clinic_id = a.clinic_id
+            LEFT JOIN users d ON d.id = a.doctor_id AND d.clinic_id = a.clinic_id
             WHERE a.clinic_id = ?
               AND (? != 'doctor' OR a.doctor_id = ?)
             ORDER BY a.starts_at LIMIT 500
