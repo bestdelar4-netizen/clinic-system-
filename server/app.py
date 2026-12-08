@@ -5,10 +5,11 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "web"))
 DB_PATH = os.environ.get("CLINIC_DB_PATH", os.path.join(BASE_DIR, "clinic.db"))
 TOKEN_DAYS = int(os.environ.get("CLINIC_TOKEN_DAYS", "7"))
 ROLES = {"clinic_admin", "doctor", "receptionist"}
@@ -215,6 +216,11 @@ def audit(db, user, action, entity_type, entity_id=None):
         VALUES (?, ?, ?, ?, ?, ?)
     """, (user["clinic_id"], user["id"], action, entity_type,
           str(entity_id) if entity_id is not None else None, now_utc()))
+
+
+@app.get("/")
+def web_app():
+    return send_from_directory(WEB_DIR, "index.html")
 
 
 @app.get("/api/health")
