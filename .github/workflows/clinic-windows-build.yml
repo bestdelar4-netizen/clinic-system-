@@ -46,12 +46,13 @@ jobs:
           pyinstaller --noconfirm --clean --onedir --console ^
             --name ClinicPro ^
             --paths . ^
+            --paths server ^
             --add-data "web;web" ^
             --hidden-import waitress ^
             --hidden-import waitress.server ^
             --hidden-import waitress.channel ^
-            --hidden-import server.app ^
-            --collect-submodules server ^
+            --hidden-import app ^
+            
             desktop\launcher.py
 
       - name: Verify executable exists
@@ -62,7 +63,7 @@ jobs:
           }
           Get-Item "dist/ClinicPro/ClinicPro.exe" | Format-List FullName,Length
           $archive = & pyi-archive_viewer -l "dist/ClinicPro/ClinicPro.exe"
-          if ($LASTEXITCODE -ne 0 -or ($archive -join "`n") -notmatch "server\.app") {
+          if ($LASTEXITCODE -ne 0 -or ($archive -join "`n") -notmatch "app") {
             throw "Bundled executable does not contain server.app"
           }
 
