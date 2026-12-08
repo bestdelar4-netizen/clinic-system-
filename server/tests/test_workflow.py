@@ -103,6 +103,27 @@ class WorkflowTests(unittest.TestCase):
         bookings = self.client.get("/api/appointments", headers=self.headers)
         self.assertEqual(bookings.get_json()["items"][0]["status"], "completed")
 
+    def test_receptionist_cannot_read_medical_visit_records(self):
+        db = clinic_app.connect_db()
+        try:
+            clinic_id = db.execute("SELECT id FROM clinics WHERE name = ?", ("Test Clinic",)).fetchone()["id"]
+            db.execute(
+                """INSERT INTO users(clinic_id, username, password_hash, role, display_name, created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (clinic_id, "reception-flow", generate_password_hash("Reception-Password-123"),
+                 "receptionist", "Reception", clinic_app.now_utc())
+            )
+            db.commit()
+        finally:
+            db.close()
+        login = self.client.post("/api/auth/login", json={
+            "username": "reception-flow", "password": "Reception-Password-123"
+        })
+        self.assertEqual(login.status_code, 200)
+        headers = {"Authorization": "Bearer " + login.get_json()["token"]}
+        response = self.client.get("/api/visits", headers=headers)
+        self.assertEqual(response.status_code, 403)
+
     def test_invalid_status_is_rejected(self):
         response = self.client.patch("/api/appointments/1", headers=self.headers,
                                      json={"status": "invalid"})
