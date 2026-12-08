@@ -59,7 +59,18 @@ python -m unittest discover -s tests -v
 - الأيقونة الطبية المتجهة في `assets/clinic-pro-icon.svg` وتُعرض داخل الواجهة وفي تبويب المتصفح.
 - `web/manifest.webmanifest` يعرّف اسم التطبيق وألوانه ووضع العرض المستقل للمتصفحات الداعمة.
 - `npm run sync:web` ينسخ الواجهة والأيقونة وملف manifest إلى `www/` قبل مزامنة Capacitor.
-- اسم تطبيق Capacitor أصبح `Clinic Pro`. أيقونة Launcher الأصلية لحزمة Android ما زالت مرتبطة بإنشاء مشروع Android الأصلي وتوليد موارده؛ لا نعتبرها منجزة لمجرد وجود أيقونة SVG في الواجهة.
+- اسم تطبيق Capacitor أصبح `Clinic Pro`. أُضيفت موارد Android الأصلية (أيقونة تكيفية وإصدار للأجهزة الأقدم) وسكربت تطبيقها بعد إنشاء مشروع Android.
+
+بعد تجهيز Android SDK وJava على جهاز التطوير، نفّذ مرة واحدة:
+
+```bash
+npx cap add android
+npm run sync:web
+npm run android:icon
+npx cap sync android
+```
+
+ثم افتح المشروع عبر `npm run android:open`. لم يُنشأ مجلد Android الأصلي أو APK حتى الآن، لذلك لا نعتبر حزمة الهاتف جاهزة قبل تنفيذ هذه الخطوات وبناء APK واختباره.
 
 ## العلامة التجارية
 
