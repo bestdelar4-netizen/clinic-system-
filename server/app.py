@@ -292,6 +292,20 @@ def me():
     })
 
 
+@app.get("/api/users")
+@auth_required({"clinic_admin"})
+def list_users():
+    db = connect_db()
+    try:
+        rows = db.execute("""
+            SELECT id, username, display_name, role, active, created_at
+            FROM users WHERE clinic_id = ? ORDER BY role, display_name
+        """, (g.user["clinic_id"],)).fetchall()
+        return jsonify({"items": [dict(row) for row in rows]})
+    finally:
+        db.close()
+
+
 @app.post("/api/users")
 @auth_required({"clinic_admin"})
 def create_user():
