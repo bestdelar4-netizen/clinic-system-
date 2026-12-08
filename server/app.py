@@ -18,6 +18,7 @@ WEB_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "web"))
 DB_PATH = os.environ.get("CLINIC_DB_PATH", os.path.join(BASE_DIR, "clinic.db"))
 TOKEN_DAYS = int(os.environ.get("CLINIC_TOKEN_DAYS", "7"))
 ROLES = {"clinic_admin", "doctor", "receptionist"}
+LICENSE_FEATURES = {"patients", "appointments", "visits", "invoices", "reports", "backup", "staff"}
 
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
@@ -991,13 +992,7 @@ def restore_clinic_backup():
     finally:
         db.close()
 
-# Signed offline clinic licenses. Only the public verification key is deployed
-# with the server; the private signing key belongs to the seller's offline tool.
-LICENSE_FEATURES = {
-    "patients", "appointments", "visits", "invoices", "reports",
-    "backup", "staff"
-}
-
+# Signed offline clinic licenses use a server-side public verification key.
 
 def _b64url_decode(value):
     if not isinstance(value, str) or len(value) > 12000:
