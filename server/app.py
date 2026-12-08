@@ -220,6 +220,37 @@ def auth_required(roles=None):
     return decorator
 
 
+
+def license_required(feature):
+    """Require a currently valid clinic license containing one feature."""
+    if feature not in LICENSE_FEATURES:
+        raise ValueError("Unknown license feature")
+
+    def decorator(fn):
+        @wraps(fn)
+        def wrapped(*args, **kwargs):
+            db = connect_db()
+            try:
+                row = db.execute(
+                    "SELECT status, expires_at, license_payload FROM licenses WHERE clinic_id=?",
+                    (g.user["clinic_id"],)
+                ).fetchone()
+            finally:
+                db.close()
+            if not row or row["status"] != "active" or not row["expires_at"] or row["expires_at"] <= now_utc():
+                return json_error("العيادة غير مفعلة أو انتهت صلاحية الترخيص. أدخل كود تفعيل صالحاً للمتابعة.", 402)
+            try:
+                payload = json.loads(row["license_payload"] or "{}")
+                features = payload.get("features", [])
+            except (json.JSONDecodeError, AttributeError):
+                features = []
+            if feature not in features:
+                return json_error("هذه الميزة غير متاحة في ترخيص العيادة الحالي", 403)
+            return fn(*args, **kwargs)
+        return wrapped
+    return decorator
+
+
 def audit(db, user, action, entity_type, entity_id=None):
     db.execute("""
         INSERT INTO audit_logs (clinic_id, user_id, action, entity_type, entity_id, created_at)
@@ -304,6 +335,7 @@ def me():
 
 @app.get("/api/users")
 @auth_required({"clinic_admin"})
+@license_required("staff")
 def list_users():
     db = connect_db()
     try:
@@ -318,6 +350,7 @@ def list_users():
 
 @app.post("/api/users")
 @auth_required({"clinic_admin"})
+@license_required("staff")
 def create_user():
     data = request.get_json(silent=True) or {}
     username = str(data.get("username", "")).strip()
@@ -350,6 +383,7 @@ def create_user():
 
 @app.get("/api/patients")
 @auth_required()
+@license_required("patients")
 def list_patients():
     term = request.args.get("q", "").strip()
     db = connect_db()
@@ -367,6 +401,7 @@ def list_patients():
 
 @app.post("/api/patients")
 @auth_required({"clinic_admin", "doctor", "receptionist"})
+@license_required("patients")
 def create_patient():
     data = request.get_json(silent=True) or {}
     name = str(data.get("full_name", "")).strip()
@@ -389,6 +424,7 @@ def create_patient():
 
 @app.get("/api/appointments")
 @auth_required()
+@license_required("appointments")
 def list_appointments():
     db = connect_db()
     try:
@@ -407,6 +443,7 @@ def list_appointments():
 
 @app.post("/api/appointments")
 @auth_required({"clinic_admin", "doctor", "receptionist"})
+@license_required("appointments")
 def create_appointment():
     data = request.get_json(silent=True) or {}
     patient_id = data.get("patient_id")
@@ -516,6 +553,7 @@ def _invoice_payload(db, invoice_id, clinic_id):
 
 @app.get("/api/invoices")
 @auth_required()
+@license_required("invoices")
 def list_invoices():
     db = connect_db()
     try:
@@ -541,6 +579,7 @@ def list_invoices():
 
 @app.get("/api/invoices/<int:invoice_id>")
 @auth_required()
+@license_required("invoices")
 def get_invoice(invoice_id):
     db = connect_db()
     try:
@@ -554,6 +593,7 @@ def get_invoice(invoice_id):
 
 @app.post("/api/invoices")
 @auth_required({"clinic_admin", "doctor", "receptionist"})
+@license_required("invoices")
 def create_invoice():
     data = request.get_json(silent=True) or {}
     patient_id = data.get("patient_id")
@@ -620,6 +660,7 @@ def create_invoice():
 
 @app.post("/api/invoices/<int:invoice_id>/payments")
 @auth_required({"clinic_admin", "receptionist"})
+@license_required("invoices")
 def add_invoice_payment(invoice_id):
     data = request.get_json(silent=True) or {}
     amount = data.get("amount_minor")
@@ -680,6 +721,7 @@ def add_invoice_payment(invoice_id):
 
 @app.get("/api/reports/financial")
 @auth_required({"clinic_admin"})
+@license_required("reports")
 def financial_report():
     day = request.args.get("date", datetime.now(timezone.utc).date().isoformat())
     try:
@@ -723,6 +765,7 @@ APPOINTMENT_STATUSES = {"scheduled", "checked_in", "completed", "cancelled", "no
 
 @app.patch("/api/appointments/<int:appointment_id>")
 @auth_required({"clinic_admin", "doctor", "receptionist"})
+@license_required("appointments")
 def update_appointment(appointment_id):
     data = request.get_json(silent=True) or {}
     status = str(data.get("status", "")).strip()
@@ -749,6 +792,7 @@ def update_appointment(appointment_id):
 
 @app.get("/api/visits")
 @auth_required()
+@license_required("visits")
 def list_visits():
     patient_id = request.args.get("patient_id", type=int)
     db = connect_db()
@@ -770,6 +814,7 @@ def list_visits():
 
 @app.post("/api/visits")
 @auth_required({"clinic_admin", "doctor"})
+@license_required("visits")
 def create_visit():
     data = request.get_json(silent=True) or {}
     patient_id = data.get("patient_id")
@@ -841,6 +886,7 @@ def backup_cipher():
 
 @app.get("/api/admin/backup")
 @auth_required({"clinic_admin"})
+@license_required("backup")
 def download_clinic_backup():
     cipher = backup_cipher()
     if cipher is None:
@@ -875,6 +921,7 @@ def download_clinic_backup():
 
 @app.post("/api/admin/restore")
 @auth_required({"clinic_admin"})
+@license_required("backup")
 def restore_clinic_backup():
     cipher = backup_cipher()
     if cipher is None:
