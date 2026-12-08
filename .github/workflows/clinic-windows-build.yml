@@ -50,6 +50,8 @@ jobs:
             --hidden-import waitress ^
             --hidden-import waitress.server ^
             --hidden-import waitress.channel ^
+            --hidden-import server.app ^
+            --collect-submodules server ^
             desktop\launcher.py
 
       - name: Verify executable exists
@@ -59,6 +61,10 @@ jobs:
             throw "ClinicPro.exe was not produced"
           }
           Get-Item "dist/ClinicPro/ClinicPro.exe" | Format-List FullName,Length
+          $archive = & pyi-archive_viewer -l "dist/ClinicPro/ClinicPro.exe"
+          if ($LASTEXITCODE -ne 0 -or ($archive -join "`n") -notmatch "server\\app") {
+            throw "Bundled executable does not contain server.app"
+          }
 
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
