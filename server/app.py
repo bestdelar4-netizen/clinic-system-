@@ -157,11 +157,11 @@ def init_db():
         );
         """)
 
-    # Additive migration for signed offline license payloads.
-    license_columns = {row["name"] for row in db.execute("PRAGMA table_info(licenses)")}
-    if "license_payload" not in license_columns:
-        db.execute("ALTER TABLE licenses ADD COLUMN license_payload TEXT NOT NULL DEFAULT '{}'")
-    db.commit()
+        # Additive migration for signed offline license payloads.
+        license_columns = {row["name"] for row in db.execute("PRAGMA table_info(licenses)")}
+        if "license_payload" not in license_columns:
+            db.execute("ALTER TABLE licenses ADD COLUMN license_payload TEXT NOT NULL DEFAULT '{}'")
+        db.commit()
     finally:
         db.close()
 
