@@ -61,10 +61,14 @@ jobs:
             throw "ClinicPro.exe was not produced"
           }
           Get-Item "dist/ClinicPro/ClinicPro.exe" | Format-List FullName,Length
-          $archive = & pyi-archive_viewer -l "dist/ClinicPro/ClinicPro.exe"
-          if ($LASTEXITCODE -ne 0 -or ($archive -join "`n") -notmatch "app") {
-            throw "Bundled executable does not contain the app module"
+          $archive = & pyi-archive_viewer -l -r "dist/ClinicPro/ClinicPro.exe" 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not inspect the PyInstaller executable archive"
           }
+          if ($archive -notmatch "(?im)^\\s*app(\\s|$)") {
+            throw "Bundled executable does not contain the app module in its Python archive"
+          }
+          Write-Host "Verified bundled Python module: app"
 
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
