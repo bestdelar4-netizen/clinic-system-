@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102a35">
+<link rel="icon" type="image/svg+xml" href="/clinic-pro-icon.svg">
+<link rel="apple-touch-icon" href="/clinic-pro-icon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>Clinic Pro | Eng-Seif Mohamed</title>
 <style>
 :root{--bg:#f2f6f8;--panel:#fff;--ink:#142d38;--muted:#68808a;--line:#dce7eb;--brand:#087e83;--brand2:#0aa69a;--soft:#e5f5f3;--danger:#b93838;--shadow:0 14px 40px #173a4a12}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
 header{background:linear-gradient(120deg,#102a35,#0b5961);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:15px;box-shadow:var(--shadow)}
-.brand b{font-size:21px;display:block}.brand small{opacity:.75}.userbox{display:flex;align-items:center;gap:12px;font-size:13px}
+.brand{display:flex;align-items:center;gap:12px}.brandmark{width:48px;height:48px;flex:0 0 48px;border-radius:14px;box-shadow:0 4px 16px #001a443d}.brand b{font-size:21px;display:block}.brand small{opacity:.75}.userbox{display:flex;align-items:center;gap:12px;font-size:13px}
 .wrap{max-width:1180px;margin:24px auto;padding:0 18px}.layout{display:grid;grid-template-columns:220px 1fr;gap:18px}
 aside,.panel,.stat,.login{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
 aside{padding:12px;height:max-content;position:sticky;top:15px}nav{display:grid;gap:7px}nav button{border:0;background:transparent;color:var(--muted);text-align:right;padding:12px;border-radius:12px;font-weight:700}nav button.active,nav button:hover{background:var(--soft);color:var(--brand)}
@@ -28,7 +31,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 </style>
 </head>
 <body>
-<header><div class="brand"><b>Clinic Pro</b><small>إدارة العيادة باحترافية · Eng-Seif Mohamed</small></div><div class="userbox"><span id="who"></span><button class="btn secondary" id="logout">تسجيل الخروج</button></div></header>
+<header><div class="brand"><img class="brandmark" src="/clinic-pro-icon.svg" alt="Clinic Pro"><div><b>Clinic Pro</b><small>إدارة العيادة باحترافية · Eng-Seif Mohamed</small></div></div><div class="userbox"><span id="who"></span><button class="btn secondary" id="logout">تسجيل الخروج</button></div></header>
 <section id="loginScreen" class="loginwrap"><div class="login"><h1>مرحباً بك</h1><div class="muted">سجّل الدخول إلى نظام العيادة</div><form id="loginForm"><label>اسم المستخدم</label><input id="username" autocomplete="username" required><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required><button class="btn">دخول آمن</button><div id="loginError" class="error"></div></form></div></section>
 <div id="appScreen" class="wrap hidden"><div class="layout">
 <aside><nav id="nav">
