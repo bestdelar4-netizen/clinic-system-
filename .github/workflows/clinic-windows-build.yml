@@ -65,7 +65,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "Could not inspect the PyInstaller executable archive"
           }
-          if ($archive -notmatch "(?im)^\\s*app(\\s|$)") {
+          if ($archive -notmatch "(?im)^\s*app(\s|$)") {
             throw "Bundled executable does not contain the app module in its Python archive"
           }
           Write-Host "Verified bundled Python module: app"
