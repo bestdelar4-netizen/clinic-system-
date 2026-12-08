@@ -1,12 +1,14 @@
 import hashlib
+import json
 import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
-from flask import Flask, g, jsonify, request, send_from_directory
+from flask import Flask, g, jsonify, request, send_file, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
+from cryptography.fernet import Fernet, InvalidToken
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "web"))
@@ -804,6 +806,133 @@ def create_visit():
         db.commit()
         return jsonify({"id": cur.lastrowid, "patient_id": patient_id,
                         "doctor_id": doctor_id}), 201
+    finally:
+        db.close()
+
+# Clinic-scoped encrypted backup/restore. The encryption key is server-only.
+BACKUP_TABLES = (
+    "users", "patients", "appointments", "visits", "invoices",
+    "invoice_items", "payments", "licenses", "audit_logs"
+)
+RESTORE_DELETE_ORDER = (
+    "audit_logs", "licenses", "payments", "invoice_items", "visits",
+    "appointments", "invoices", "patients", "users"
+)
+MAX_BACKUP_BYTES = 20 * 1024 * 1024
+
+
+def backup_cipher():
+    key = os.environ.get("CLINIC_BACKUP_KEY", "").strip()
+    if not key:
+        return None
+    try:
+        return Fernet(key.encode("ascii"))
+    except (ValueError, UnicodeEncodeError):
+        return None
+
+
+@app.get("/api/admin/backup")
+@auth_required({"clinic_admin"})
+def download_clinic_backup():
+    cipher = backup_cipher()
+    if cipher is None:
+        return json_error("خدمة النسخ الاحتياطي غير مهيأة بمفتاح تشفير صالح", 503)
+    db = connect_db()
+    try:
+        payload = {
+            "format": "clinic-pro-backup",
+            "version": 1,
+            "clinic_id": g.user["clinic_id"],
+            "clinic_name": g.user["clinic_name"],
+            "created_at": now_utc(),
+            "tables": {}
+        }
+        for table in BACKUP_TABLES:
+            rows = db.execute(
+                f"SELECT * FROM {table} WHERE clinic_id = ? ORDER BY id",
+                (g.user["clinic_id"],)
+            ).fetchall()
+            payload["tables"][table] = [dict(row) for row in rows]
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        encrypted = cipher.encrypt(raw)
+        from io import BytesIO
+        return send_file(
+            BytesIO(encrypted), mimetype="application/octet-stream",
+            as_attachment=True,
+            download_name=f"clinic-{g.user['clinic_id']}-backup.enc"
+        )
+    finally:
+        db.close()
+
+
+@app.post("/api/admin/restore")
+@auth_required({"clinic_admin"})
+def restore_clinic_backup():
+    cipher = backup_cipher()
+    if cipher is None:
+        return json_error("خدمة النسخ الاحتياطي غير مهيأة بمفتاح تشفير صالح", 503)
+    uploaded = request.files.get("backup")
+    if uploaded is None:
+        return json_error("اختر ملف النسخة الاحتياطية أولاً", 400)
+    encrypted = uploaded.read(MAX_BACKUP_BYTES + 1)
+    if not encrypted or len(encrypted) > MAX_BACKUP_BYTES:
+        return json_error("حجم ملف النسخة غير صالح أو أكبر من الحد المسموح", 400)
+    try:
+        decoded = cipher.decrypt(encrypted)
+        payload = json.loads(decoded.decode("utf-8"))
+    except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        return json_error("تعذر فك تشفير النسخة؛ تأكد من الملف ومفتاح التشفير", 400)
+
+    if (not isinstance(payload, dict)
+            or payload.get("format") != "clinic-pro-backup"
+            or payload.get("version") != 1
+            or payload.get("clinic_id") != g.user["clinic_id"]
+            or not isinstance(payload.get("tables"), dict)):
+        return json_error("النسخة لا تخص هذه العيادة أو إصدارها غير مدعوم", 400)
+
+    tables = payload["tables"]
+    if set(tables) != set(BACKUP_TABLES) or any(
+        not isinstance(tables[name], list) for name in BACKUP_TABLES
+    ):
+        return json_error("محتويات النسخة غير مكتملة أو غير صالحة", 400)
+    for table in BACKUP_TABLES:
+        for row in tables[table]:
+            if not isinstance(row, dict) or row.get("clinic_id") != g.user["clinic_id"]:
+                return json_error("تحتوي النسخة على سجل غير تابع لهذه العيادة", 400)
+
+    db = connect_db()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("""
+            DELETE FROM auth_tokens WHERE user_id IN
+            (SELECT id FROM users WHERE clinic_id = ?)
+        """, (g.user["clinic_id"],))
+        for table in RESTORE_DELETE_ORDER:
+            db.execute(f"DELETE FROM {table} WHERE clinic_id = ?", (g.user["clinic_id"],))
+        for table in BACKUP_TABLES:
+            columns = [row["name"] for row in db.execute(f"PRAGMA table_info({table})")]
+            for row in tables[table]:
+                if set(row) != set(columns):
+                    raise ValueError(f"Invalid columns in {table}")
+                names = ", ".join(columns)
+                placeholders = ", ".join("?" for _ in columns)
+                db.execute(
+                    f"INSERT INTO {table} ({names}) VALUES ({placeholders})",
+                    [row[column] for column in columns]
+                )
+        integrity = db.execute("PRAGMA foreign_key_check").fetchone()
+        if integrity:
+            raise ValueError("Foreign key validation failed")
+        audit(db, g.user, "restore", "clinic_backup", payload.get("created_at"))
+        db.commit()
+        return jsonify({
+            "ok": True,
+            "message": "تمت استعادة النسخة. يلزم تسجيل الدخول مرة أخرى.",
+            "records": {name: len(tables[name]) for name in BACKUP_TABLES}
+        })
+    except (sqlite3.IntegrityError, ValueError) as exc:
+        db.rollback()
+        return json_error("فشلت الاستعادة وتم التراجع عن التغييرات: " + str(exc), 400)
     finally:
         db.close()
 
