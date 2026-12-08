@@ -58,6 +58,14 @@ def init_db():
             UNIQUE(clinic_id, username)
         );
         CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_global ON users(username);
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            username TEXT NOT NULL,
+            remote_addr TEXT NOT NULL,
+            failures INTEGER NOT NULL DEFAULT 0,
+            window_started_at TEXT NOT NULL,
+            blocked_until TEXT,
+            PRIMARY KEY(username, remote_addr)
+        );
         CREATE TABLE IF NOT EXISTS auth_tokens (
             token_hash TEXT PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -277,8 +285,16 @@ def login():
     password = str(data.get("password", ""))
     if not username or not password:
         return json_error("اسم المستخدم وكلمة المرور مطلوبان", 400)
+    remote_addr = request.remote_addr or "unknown"
     db = connect_db()
     try:
+        attempt = db.execute("""
+            SELECT failures, window_started_at, blocked_until
+            FROM login_attempts WHERE username=? AND remote_addr=?
+        """, (username, remote_addr)).fetchone()
+        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+        if attempt and attempt["blocked_until"] and attempt["blocked_until"] > now_dt.isoformat():
+            return json_error("تم إيقاف محاولات الدخول مؤقتاً بسبب تكرار كلمة المرور الخاطئة. حاول بعد 15 دقيقة.", 429)
         row = db.execute("""
             SELECT u.*, c.active AS clinic_active, c.name AS clinic_name
             FROM users u JOIN clinics c ON c.id = u.clinic_id
@@ -288,8 +304,29 @@ def login():
         # until the login screen supports a clinic code/slug.
         matches = [r for r in row if check_password_hash(r["password_hash"], password)]
         if len(matches) != 1:
+            window_start = now_dt
+            failures = 1
+            if attempt:
+                previous_start = datetime.fromisoformat(attempt["window_started_at"])
+                if now_dt - previous_start < timedelta(minutes=15):
+                    window_start = previous_start
+                    failures = int(attempt["failures"]) + 1
+            blocked_until = (now_dt + timedelta(minutes=15)).isoformat() if failures >= 5 else None
+            db.execute("""
+                INSERT INTO login_attempts(username,remote_addr,failures,window_started_at,blocked_until)
+                VALUES(?,?,?,?,?)
+                ON CONFLICT(username,remote_addr) DO UPDATE SET
+                    failures=excluded.failures,
+                    window_started_at=excluded.window_started_at,
+                    blocked_until=excluded.blocked_until
+            """, (username, remote_addr, failures, window_start.isoformat(), blocked_until))
+            db.commit()
+            if blocked_until:
+                return json_error("تم إيقاف محاولات الدخول مؤقتاً بسبب تكرار كلمة المرور الخاطئة. حاول بعد 15 دقيقة.", 429)
             return json_error("بيانات الدخول غير صحيحة", 401)
         user = matches[0]
+        db.execute("DELETE FROM login_attempts WHERE username=? AND remote_addr=?",
+                   (username, remote_addr))
         token = secrets.token_urlsafe(36)
         digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
         expires = (datetime.now(timezone.utc) + timedelta(days=TOKEN_DAYS)).replace(microsecond=0).isoformat()
