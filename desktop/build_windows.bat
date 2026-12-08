@@ -11,12 +11,13 @@ python -m pip install -r desktop\build-requirements.txt
 pyinstaller --noconfirm --clean --onedir --console ^
   --name ClinicPro ^
   --paths . ^
+  --paths server ^
   --add-data "web;web" ^
   --hidden-import waitress ^
   --hidden-import waitress.server ^
   --hidden-import waitress.channel ^
-  --hidden-import server.app ^
-  --collect-submodules server ^
+  --hidden-import app ^
+  
   desktop\launcher.py
 
 if errorlevel 1 (
