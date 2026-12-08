@@ -62,7 +62,7 @@ jobs:
           }
           Get-Item "dist/ClinicPro/ClinicPro.exe" | Format-List FullName,Length
           $archive = & pyi-archive_viewer -l "dist/ClinicPro/ClinicPro.exe"
-          if ($LASTEXITCODE -ne 0 -or ($archive -join "`n") -notmatch "server\\app") {
+          if ($LASTEXITCODE -ne 0 -or ($archive -join "`n") -notmatch "server\.app") {
             throw "Bundled executable does not contain server.app"
           }
 
