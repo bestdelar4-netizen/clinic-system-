@@ -57,3 +57,18 @@ python -m unittest discover -s tests -v
 ## العلامة التجارية
 
 Eng-Seif Mohamed
+
+## Windows standalone packaging
+
+A Windows packaging foundation is available in `desktop/`:
+
+- Run `desktop\\build_windows.bat` on Windows 10/11 with Python 3.10+.
+- The distributable folder is `dist\\ClinicPro\\`; copy the whole folder, not only the EXE.
+- The launcher binds to localhost only and stores its SQLite database and local settings in `%LOCALAPPDATA%\\ClinicPro\\`.
+- GitHub Actions workflow `.github/workflows/clinic-windows-build.yml` builds a Windows artifact on pushes to `feature/clinic-pro` that touch application/build files, or by manual workflow dispatch.
+
+This is a build pipeline foundation, not a verified release. Confirm a successful Actions run and test the artifact on a clean Windows machine before distributing it.
+
+## Android standalone status
+
+Capacitor currently packages the dashboard assets, but the dashboard still calls the Flask `/api` routes. A true independent Android release still requires an on-device SQLite implementation and migration of the dashboard's authentication, patients, appointments, visits, invoices, payments, reports, license and backup operations to local storage. Do not treat a webview-only APK as an offline standalone clinic system.
