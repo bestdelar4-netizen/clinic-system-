@@ -9,7 +9,7 @@ On Windows 10/11 with Python 3.10+ installed:
 3. Run `desktop\\build_windows.bat`.
 4. The distributable folder is `dist\\ClinicPro\\`. Keep the entire folder together; launch `ClinicPro.exe`.
 
-The launcher starts Waitress bound to `127.0.0.1` only and opens the dashboard in the default browser. It does not expose the service to the local network or internet.
+The launcher starts Waitress bound to `127.0.0.1` only and opens the dashboard in the default browser. It does not expose the service to the local network or internet. The PyInstaller build explicitly bundles `server.app` and its package modules; the CI build inspects the executable archive to catch the missing-server packaging regression.
 
 ## First launch
 
