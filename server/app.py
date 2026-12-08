@@ -955,6 +955,9 @@ def restore_clinic_backup():
         for row in tables[table]:
             if not isinstance(row, dict) or row.get("clinic_id") != g.user["clinic_id"]:
                 return json_error("تحتوي النسخة على سجل غير تابع لهذه العيادة", 400)
+    if not any(user.get("role") == "clinic_admin" and user.get("active") == 1
+               for user in tables["users"]):
+        return json_error("النسخة لا تحتوي على حساب مدير عيادة نشط؛ تم رفض الاستعادة لحماية إمكانية الإدارة", 400)
 
     db = connect_db()
     try:
@@ -979,7 +982,10 @@ def restore_clinic_backup():
         integrity = db.execute("PRAGMA foreign_key_check").fetchone()
         if integrity:
             raise ValueError("Foreign key validation failed")
-        audit(db, g.user, "restore", "clinic_backup", payload.get("created_at"))
+        db.execute("""
+            INSERT INTO audit_logs(clinic_id,user_id,action,entity_type,entity_id,created_at)
+            VALUES(?,NULL,'restore','clinic_backup',?,?)
+        """, (g.user["clinic_id"], str(payload.get("created_at") or ""), now_utc()))
         db.commit()
         return jsonify({
             "ok": True,
