@@ -148,3 +148,7 @@ The administrator enters the code in the dashboard's **تفعيل العيادة
 
 Business API routes now enforce an active license and the required feature entitlement. An expired or missing license returns HTTP 402; a license without the requested feature returns HTTP 403. Activation and status endpoints remain accessible to authenticated clinic administrators so a clinic can renew its license. This is a development implementation and still needs security review and commercial release testing.
 
+## Login throttling
+
+The API tracks failed login attempts by username and remote IP address. Five failed attempts within a 15-minute window trigger a temporary 15-minute lockout (HTTP 429). A successful login clears the corresponding failed-attempt record. This is a basic application-level control; production deployments should also add edge-level rate limiting, monitoring, and alerting.
+
