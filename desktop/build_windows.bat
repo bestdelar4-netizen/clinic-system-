@@ -15,6 +15,8 @@ pyinstaller --noconfirm --clean --onedir --console ^
   --hidden-import waitress ^
   --hidden-import waitress.server ^
   --hidden-import waitress.channel ^
+  --hidden-import server.app ^
+  --collect-submodules server ^
   desktop\launcher.py
 
 if errorlevel 1 (
