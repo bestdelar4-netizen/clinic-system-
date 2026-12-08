@@ -50,6 +50,7 @@ def init_db():
             created_at TEXT NOT NULL,
             UNIQUE(clinic_id, username)
         );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_global ON users(username);
         CREATE TABLE IF NOT EXISTS auth_tokens (
             token_hash TEXT PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -272,6 +273,38 @@ def me():
                  "display_name": g.user["display_name"], "role": g.user["role"]},
         "clinic": {"id": g.user["clinic_id"], "name": g.user["clinic_name"]}
     })
+
+
+@app.post("/api/users")
+@auth_required({"clinic_admin"})
+def create_user():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip()
+    display_name = str(data.get("display_name", "")).strip()
+    password = str(data.get("password", ""))
+    role = str(data.get("role", ""))
+    if not username or len(username) > 80 or not display_name or len(display_name) > 160:
+        return json_error("اسم المستخدم والاسم الظاهر مطلوبان", 400)
+    if role not in {"doctor", "receptionist"}:
+        return json_error("الدور يجب أن يكون طبيباً أو استقبالاً", 400)
+    if len(password) < 12:
+        return json_error("كلمة المرور يجب ألا تقل عن 12 حرفاً", 400)
+    db = connect_db()
+    try:
+        cur = db.execute("""
+            INSERT INTO users(clinic_id,username,password_hash,role,display_name,created_at)
+            VALUES(?,?,?,?,?,?)
+        """, (g.user["clinic_id"], username, generate_password_hash(password),
+              role, display_name, now_utc()))
+        audit(db, g.user, "create", "user", cur.lastrowid)
+        db.commit()
+        return jsonify({"id": cur.lastrowid, "username": username,
+                        "display_name": display_name, "role": role}), 201
+    except sqlite3.IntegrityError:
+        db.rollback()
+        return json_error("اسم المستخدم مستخدم بالفعل", 409)
+    finally:
+        db.close()
 
 
 @app.get("/api/patients")
