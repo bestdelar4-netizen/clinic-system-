@@ -37,3 +37,33 @@ This is a migration foundation, not a production release. The current browser UI
 Do not expose the development server to the public internet or store real patient records until the remaining security and deployment work is complete. Configure HTTPS, secrets, firewall rules, backups, retention, and access controls before deployment.
 
 The database file is created at `clinic.db` by default. Set `CLINIC_DB_PATH` to move it outside the source tree. Never commit the database or real patient information.
+
+
+## الفواتير والتحصيل والتقرير المالي
+
+تمت إضافة واجهات API التالية (كل المبالغ تُرسل وتُعاد كأعداد صحيحة بوحدة القرش لتجنب أخطاء الكسور العشرية):
+
+- `GET /api/invoices` — قائمة فواتير العيادة الحالية.
+- `POST /api/invoices` — إنشاء فاتورة ببنودها. مثال:
+  ```json
+  {
+    "patient_id": 1,
+    "discount_minor": 500,
+    "items": [
+      {"description": "كشف", "quantity_milli": 1000, "unit_price_minor": 25000},
+      {"description": "خدمة", "quantity_milli": 1500, "unit_price_minor": 10000}
+    ]
+  }
+  ```
+  الكمية بوحدة الألف (1000 = وحدة واحدة)، وسعر الوحدة بالقرش. مثال السعر 250 جنيه = 25000 قرش.
+- `GET /api/invoices/<id>` — تفاصيل الفاتورة والبنود والمدفوعات والمتبقي.
+- `POST /api/invoices/<id>/payments` — تسجيل دفعة؛ متاح للمدير والاستقبال فقط. طرق الدفع: `cash`, `card`, `bank_transfer`, `wallet`. لا يسمح النظام بتجاوز المتبقي أو التحصيل على فاتورة ملغاة.
+- `GET /api/reports/financial?date=YYYY-MM-DD` — ملخص يومي للفواتير والتحصيل وإجمالي المبالغ المستحقة؛ متاح لمدير العيادة فقط.
+
+تشمل اختبارات الخدمة: حساب إجمالي البنود والخصم، الدفعات الجزئية والكاملة، منع المبالغة في التحصيل، وعزل بيانات الفواتير بين العيادات. شغّلها من مجلد `server` باستخدام:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+**تنبيه:** هذه مرحلة تطوير وليست اعتماداً إنتاجياً. يجب تشغيل الاختبارات ومراجعة الصلاحيات والنسخ الاحتياطي والتشفير والإعدادات الأمنية قبل إدخال بيانات مرضى حقيقية.
