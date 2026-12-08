@@ -1,8 +1,13 @@
+import base64
+import json
 import os
 import tempfile
+from datetime import datetime, timedelta, timezone
 import unittest
 
 import app as clinic_app
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from werkzeug.security import generate_password_hash
 
 
@@ -11,6 +16,13 @@ class BillingApiTests(unittest.TestCase):
         handle, self.db_path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
         self.old_db_path = clinic_app.DB_PATH
+        self.old_public_key = os.environ.get("CLINIC_LICENSE_PUBLIC_KEY")
+        self.license_private = Ed25519PrivateKey.generate()
+        public = self.license_private.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw
+        )
+        os.environ["CLINIC_LICENSE_PUBLIC_KEY"] = base64.urlsafe_b64encode(public).decode("ascii").rstrip("=")
         clinic_app.DB_PATH = self.db_path
         clinic_app.init_db()
         db = clinic_app.connect_db()
@@ -36,9 +48,25 @@ class BillingApiTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.headers = {"Authorization": "Bearer " + response.get_json()["token"]}
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        payload = {
+            "clinic_id": self.clinic_id, "license_id": "BILLING-TEST",
+            "issued_at": now.isoformat(),
+            "expires_at": (now + timedelta(days=30)).isoformat(),
+            "features": ["patients", "appointments", "visits", "invoices",
+                         "reports", "backup", "staff"]
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        code = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") + "." + base64.urlsafe_b64encode(self.license_private.sign(raw)).decode("ascii").rstrip("=")
+        activated = self.client.post("/api/license/activate", headers=self.headers, json={"code": code})
+        self.assertEqual(activated.status_code, 200, activated.get_json())
 
     def tearDown(self):
         clinic_app.DB_PATH = self.old_db_path
+        if self.old_public_key is None:
+            os.environ.pop("CLINIC_LICENSE_PUBLIC_KEY", None)
+        else:
+            os.environ["CLINIC_LICENSE_PUBLIC_KEY"] = self.old_public_key
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
         for suffix in ("-wal", "-shm"):
