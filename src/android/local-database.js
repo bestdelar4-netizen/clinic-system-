@@ -136,12 +136,12 @@ async function getDatabase() {
     sqlite ??= new SQLiteConnection(CapacitorSQLite);
     await sqlite.checkConnectionsConsistency();
 
-    const hasConnection = await sqlite.isConnection(DATABASE_NAME, false);
+    const hasConnection = (await sqlite.isConnection(DATABASE_NAME, false)).result;
     connection = hasConnection
       ? await sqlite.retrieveConnection(DATABASE_NAME, false)
       : await sqlite.createConnection(DATABASE_NAME, false, "no-encryption", DATABASE_VERSION, false);
 
-    const isOpen = await connection.isDBOpen();
+    const isOpen = (await connection.isDBOpen()).result;
     if (!isOpen) await connection.open();
 
     await connection.execute("PRAGMA foreign_keys = ON");
