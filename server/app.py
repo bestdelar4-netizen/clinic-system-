@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import os
@@ -9,6 +10,8 @@ from functools import wraps
 from flask import Flask, g, jsonify, request, send_file, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "web"))
@@ -153,6 +156,11 @@ def init_db():
             created_at TEXT NOT NULL
         );
         """)
+
+    # Additive migration for signed offline license payloads.
+    license_columns = {row["name"] for row in db.execute("PRAGMA table_info(licenses)")}
+    if "license_payload" not in license_columns:
+        db.execute("ALTER TABLE licenses ADD COLUMN license_payload TEXT NOT NULL DEFAULT '{}'")
         db.commit()
     finally:
         db.close()
@@ -933,6 +941,108 @@ def restore_clinic_backup():
     except (sqlite3.IntegrityError, ValueError) as exc:
         db.rollback()
         return json_error("فشلت الاستعادة وتم التراجع عن التغييرات: " + str(exc), 400)
+    finally:
+        db.close()
+
+# Signed offline clinic licenses. Only the public verification key is deployed
+# with the server; the private signing key belongs to the seller's offline tool.
+LICENSE_FEATURES = {
+    "patients", "appointments", "visits", "invoices", "reports",
+    "backup", "staff"
+}
+
+
+def _b64url_decode(value):
+    if not isinstance(value, str) or len(value) > 12000:
+        raise ValueError("invalid base64 value")
+    return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+
+
+@app.post("/api/license/activate")
+@auth_required({"clinic_admin"})
+def activate_license():
+    code = str((request.get_json(silent=True) or {}).get("code", "")).strip()
+    parts = code.split(".")
+    if len(parts) != 2:
+        return json_error("كود التفعيل غير صالح", 400)
+    public_key_text = os.environ.get("CLINIC_LICENSE_PUBLIC_KEY", "").strip()
+    if not public_key_text:
+        return json_error("مفتاح التحقق من التراخيص غير مهيأ على الخادم", 503)
+    try:
+        public_key = Ed25519PublicKey.from_public_bytes(_b64url_decode(public_key_text))
+        payload_bytes = _b64url_decode(parts[0])
+        signature = _b64url_decode(parts[1])
+        public_key.verify(signature, payload_bytes)
+        payload = json.loads(payload_bytes.decode("utf-8"))
+    except (ValueError, InvalidSignature, UnicodeDecodeError, json.JSONDecodeError):
+        return json_error("فشل التحقق من توقيع كود التفعيل", 400)
+
+    if not isinstance(payload, dict):
+        return json_error("بيانات الترخيص غير صالحة", 400)
+    clinic_id = payload.get("clinic_id")
+    license_id = payload.get("license_id")
+    issued_at = payload.get("issued_at")
+    expires_at = payload.get("expires_at")
+    features = payload.get("features")
+    if (clinic_id != g.user["clinic_id"] or not isinstance(license_id, str)
+            or not license_id or len(license_id) > 100
+            or not isinstance(features, list)
+            or any(not isinstance(item, str) or item not in LICENSE_FEATURES for item in features)
+            or len(set(features)) != len(features)):
+        return json_error("هذا الترخيص لا يخص هذه العيادة أو يحتوي بيانات غير مدعومة", 400)
+    try:
+        issued = datetime.fromisoformat(issued_at)
+        expiry = datetime.fromisoformat(expires_at)
+        now = datetime.now(timezone.utc)
+        if issued.tzinfo is None or expiry.tzinfo is None or issued > now + timedelta(hours=24) or expiry <= now:
+            raise ValueError("invalid license dates")
+    except (TypeError, ValueError):
+        return json_error("تواريخ الترخيص غير صالحة أو انتهت صلاحيته", 400)
+
+    db = connect_db()
+    try:
+        existing = db.execute(
+            "SELECT id FROM licenses WHERE clinic_id = ?", (g.user["clinic_id"],)
+        ).fetchone()
+        digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
+        canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        if existing:
+            db.execute("""
+                UPDATE licenses SET license_code_hash=?, status='active',
+                    expires_at=?, activated_at=?, license_payload=? WHERE clinic_id=?
+            """, (digest, expiry.isoformat(), now_utc(), canonical, g.user["clinic_id"]))
+        else:
+            db.execute("""
+                INSERT INTO licenses(clinic_id,license_code_hash,status,expires_at,activated_at,license_payload)
+                VALUES(?,?,'active',?,?,?)
+            """, (g.user["clinic_id"], digest, expiry.isoformat(), now_utc(), canonical))
+        audit(db, g.user, "activate", "license", license_id)
+        db.commit()
+        return jsonify({"ok": True, "status": "active", "expires_at": expiry.isoformat(),
+                        "features": features})
+    finally:
+        db.close()
+
+
+@app.get("/api/license/status")
+@auth_required()
+def license_status():
+    db = connect_db()
+    try:
+        row = db.execute(
+            "SELECT status, expires_at, license_payload FROM licenses WHERE clinic_id=?",
+            (g.user["clinic_id"],)
+        ).fetchone()
+        if not row:
+            return jsonify({"status": "not_activated", "expires_at": None, "features": []})
+        try:
+            payload = json.loads(row["license_payload"] or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        active = row["status"] == "active" and bool(row["expires_at"]) and row["expires_at"] > now_utc()
+        return jsonify({"status": "active" if active else "expired",
+                        "expires_at": row["expires_at"],
+                        "features": payload.get("features", []) if active else []})
     finally:
         db.close()
 
