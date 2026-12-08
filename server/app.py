@@ -706,3 +706,104 @@ def financial_report():
         })
     finally:
         db.close()
+
+# Appointment workflow and clinical visit records.
+APPOINTMENT_STATUSES = {"scheduled", "checked_in", "completed", "cancelled", "no_show"}
+
+
+@app.patch("/api/appointments/<int:appointment_id>")
+@auth_required({"clinic_admin", "doctor", "receptionist"})
+def update_appointment(appointment_id):
+    data = request.get_json(silent=True) or {}
+    status = str(data.get("status", "")).strip()
+    if status not in APPOINTMENT_STATUSES:
+        return json_error("حالة الحجز غير صالحة", 400)
+    db = connect_db()
+    try:
+        row = db.execute(
+            "SELECT id FROM appointments WHERE id = ? AND clinic_id = ?",
+            (appointment_id, g.user["clinic_id"])
+        ).fetchone()
+        if not row:
+            return json_error("الحجز غير موجود في هذه العيادة", 404)
+        db.execute(
+            "UPDATE appointments SET status = ? WHERE id = ? AND clinic_id = ?",
+            (status, appointment_id, g.user["clinic_id"])
+        )
+        audit(db, g.user, "update_status", "appointment", appointment_id)
+        db.commit()
+        return jsonify({"id": appointment_id, "status": status})
+    finally:
+        db.close()
+
+
+@app.get("/api/visits")
+@auth_required()
+def list_visits():
+    patient_id = request.args.get("patient_id", type=int)
+    db = connect_db()
+    try:
+        rows = db.execute("""
+            SELECT v.id, v.patient_id, p.full_name AS patient_name,
+                   v.doctor_id, u.display_name AS doctor_name, v.appointment_id,
+                   v.complaint, v.diagnosis, v.prescription, v.visit_at
+            FROM visits v
+            JOIN patients p ON p.id = v.patient_id AND p.clinic_id = v.clinic_id
+            LEFT JOIN users u ON u.id = v.doctor_id AND u.clinic_id = v.clinic_id
+            WHERE v.clinic_id = ? AND (? IS NULL OR v.patient_id = ?)
+            ORDER BY v.visit_at DESC, v.id DESC LIMIT 500
+        """, (g.user["clinic_id"], patient_id, patient_id)).fetchall()
+        return jsonify({"items": [dict(row) for row in rows]})
+    finally:
+        db.close()
+
+
+@app.post("/api/visits")
+@auth_required({"clinic_admin", "doctor"})
+def create_visit():
+    data = request.get_json(silent=True) or {}
+    patient_id = data.get("patient_id")
+    appointment_id = data.get("appointment_id")
+    complaint = str(data.get("complaint", "")).strip()
+    diagnosis = str(data.get("diagnosis", "")).strip()
+    prescription = str(data.get("prescription", "")).strip()
+    if not _valid_positive_int(patient_id):
+        return json_error("رقم المريض غير صالح", 400)
+    if any(len(value) > 5000 for value in (complaint, diagnosis, prescription)):
+        return json_error("بيانات الزيارة أطول من الحد المسموح", 400)
+    db = connect_db()
+    try:
+        patient = db.execute(
+            "SELECT id FROM patients WHERE id = ? AND clinic_id = ?",
+            (patient_id, g.user["clinic_id"])
+        ).fetchone()
+        if not patient:
+            return json_error("المريض غير موجود في هذه العيادة", 404)
+        if appointment_id is not None:
+            if not _valid_positive_int(appointment_id):
+                return json_error("رقم الحجز غير صالح", 400)
+            appointment = db.execute("""
+                SELECT id FROM appointments
+                WHERE id = ? AND patient_id = ? AND clinic_id = ?
+            """, (appointment_id, patient_id, g.user["clinic_id"])).fetchone()
+            if not appointment:
+                return json_error("الحجز لا يخص هذا المريض أو غير موجود", 404)
+        doctor_id = g.user["id"]
+        cur = db.execute("""
+            INSERT INTO visits(clinic_id, patient_id, doctor_id, appointment_id,
+                               complaint, diagnosis, prescription, visit_at, created_at)
+            VALUES(?,?,?,?,?,?,?,?,?)
+        """, (g.user["clinic_id"], patient_id, doctor_id, appointment_id,
+              complaint, diagnosis, prescription, now_utc(), now_utc()))
+        if appointment_id is not None:
+            db.execute("""
+                UPDATE appointments SET status = 'completed'
+                WHERE id = ? AND clinic_id = ?
+            """, (appointment_id, g.user["clinic_id"]))
+        audit(db, g.user, "create", "visit", cur.lastrowid)
+        db.commit()
+        return jsonify({"id": cur.lastrowid, "patient_id": patient_id,
+                        "doctor_id": doctor_id}), 201
+    finally:
+        db.close()
+
