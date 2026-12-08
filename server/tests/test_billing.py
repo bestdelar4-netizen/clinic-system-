@@ -56,6 +56,17 @@ class BillingApiTests(unittest.TestCase):
             "discount_minor": 500
         })
 
+    def test_dashboard_is_served_by_flask(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Clinic Pro", response.data)
+
+    def test_admin_can_list_only_safe_user_fields(self):
+        response = self.client.get("/api/users", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["items"][0]["username"], "admin-test")
+        self.assertNotIn("password_hash", response.get_json()["items"][0])
+
     def test_invoice_calculates_minor_units_and_items(self):
         response = self.create_invoice()
         self.assertEqual(response.status_code, 201, response.get_json())
