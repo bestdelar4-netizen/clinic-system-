@@ -111,6 +111,17 @@ def init_db():
             created_at TEXT NOT NULL,
             UNIQUE(clinic_id, invoice_number)
         );
+        CREATE TABLE IF NOT EXISTS invoice_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            clinic_id INTEGER NOT NULL REFERENCES clinics(id),
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+            description TEXT NOT NULL,
+            quantity_milli INTEGER NOT NULL CHECK(quantity_milli > 0),
+            unit_price_minor INTEGER NOT NULL CHECK(unit_price_minor >= 0),
+            line_total_minor INTEGER NOT NULL CHECK(line_total_minor >= 0)
+        );
+        CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice
+            ON invoice_items(clinic_id, invoice_id);
         CREATE TABLE IF NOT EXISTS payments (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             clinic_id INTEGER NOT NULL REFERENCES clinics(id),
@@ -438,3 +449,240 @@ def create_admin_command():
 if __name__ == "__main__":
     init_db()
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5000")), debug=False)
+
+
+# Billing uses integer minor currency units (for EGP: piastres) to avoid
+# floating-point rounding errors. Quantity is stored in thousandths.
+def _valid_positive_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _invoice_payload(db, invoice_id, clinic_id):
+    invoice = db.execute("""
+        SELECT i.id, i.invoice_number, i.patient_id, p.full_name AS patient_name,
+               i.subtotal_minor, i.discount_minor, i.total_minor, i.status,
+               i.created_at,
+               COALESCE(SUM(pay.amount_minor), 0) AS paid_minor
+        FROM invoices i
+        JOIN patients p ON p.id = i.patient_id AND p.clinic_id = i.clinic_id
+        LEFT JOIN payments pay ON pay.invoice_id = i.id AND pay.clinic_id = i.clinic_id
+        WHERE i.id = ? AND i.clinic_id = ?
+        GROUP BY i.id
+    """, (invoice_id, clinic_id)).fetchone()
+    if not invoice:
+        return None
+    result = dict(invoice)
+    result["remaining_minor"] = result["total_minor"] - result["paid_minor"]
+    result["items"] = [dict(row) for row in db.execute("""
+        SELECT id, description, quantity_milli, unit_price_minor, line_total_minor
+        FROM invoice_items WHERE invoice_id = ? AND clinic_id = ? ORDER BY id
+    """, (invoice_id, clinic_id)).fetchall()]
+    result["payments"] = [dict(row) for row in db.execute("""
+        SELECT id, amount_minor, method, reference, paid_at
+        FROM payments WHERE invoice_id = ? AND clinic_id = ? ORDER BY paid_at, id
+    """, (invoice_id, clinic_id)).fetchall()]
+    return result
+
+
+@app.get("/api/invoices")
+@auth_required()
+def list_invoices():
+    db = connect_db()
+    try:
+        rows = db.execute("""
+            SELECT i.id, i.invoice_number, i.patient_id, p.full_name AS patient_name,
+                   i.subtotal_minor, i.discount_minor, i.total_minor, i.status,
+                   i.created_at, COALESCE(SUM(pay.amount_minor), 0) AS paid_minor
+            FROM invoices i
+            JOIN patients p ON p.id = i.patient_id AND p.clinic_id = i.clinic_id
+            LEFT JOIN payments pay ON pay.invoice_id = i.id AND pay.clinic_id = i.clinic_id
+            WHERE i.clinic_id = ?
+            GROUP BY i.id ORDER BY i.id DESC LIMIT 300
+        """, (g.user["clinic_id"],)).fetchall()
+        items = []
+        for row in rows:
+            item = dict(row)
+            item["remaining_minor"] = item["total_minor"] - item["paid_minor"]
+            items.append(item)
+        return jsonify({"items": items})
+    finally:
+        db.close()
+
+
+@app.get("/api/invoices/<int:invoice_id>")
+@auth_required()
+def get_invoice(invoice_id):
+    db = connect_db()
+    try:
+        invoice = _invoice_payload(db, invoice_id, g.user["clinic_id"])
+        if not invoice:
+            return json_error("الفاتورة غير موجودة", 404)
+        return jsonify(invoice)
+    finally:
+        db.close()
+
+
+@app.post("/api/invoices")
+@auth_required({"clinic_admin", "doctor", "receptionist"})
+def create_invoice():
+    data = request.get_json(silent=True) or {}
+    patient_id = data.get("patient_id")
+    raw_items = data.get("items")
+    discount = data.get("discount_minor", 0)
+    if not _valid_positive_int(patient_id):
+        return json_error("رقم المريض غير صالح", 400)
+    if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 50:
+        return json_error("الفاتورة يجب أن تحتوي من بند واحد إلى 50 بنداً", 400)
+    if not isinstance(discount, int) or isinstance(discount, bool) or discount < 0:
+        return json_error("قيمة الخصم غير صالحة", 400)
+
+    normalized = []
+    subtotal = 0
+    for item in raw_items:
+        if not isinstance(item, dict):
+            return json_error("بيانات أحد البنود غير صالحة", 400)
+        description = str(item.get("description", "")).strip()
+        quantity = item.get("quantity_milli", 1000)
+        unit_price = item.get("unit_price_minor")
+        if (not description or len(description) > 200
+                or not _valid_positive_int(quantity)
+                or not isinstance(unit_price, int) or isinstance(unit_price, bool)
+                or unit_price < 0):
+            return json_error("راجع اسم البند والكمية والسعر", 400)
+        line_total = (quantity * unit_price + 500) // 1000
+        subtotal += line_total
+        normalized.append((description, quantity, unit_price, line_total))
+    if discount > subtotal:
+        return json_error("الخصم لا يمكن أن يتجاوز إجمالي الفاتورة", 400)
+
+    total = subtotal - discount
+    db = connect_db()
+    try:
+        patient = db.execute(
+            "SELECT id FROM patients WHERE id = ? AND clinic_id = ?",
+            (patient_id, g.user["clinic_id"])
+        ).fetchone()
+        if not patient:
+            return json_error("المريض غير موجود في هذه العيادة", 404)
+        invoice_number = "INV-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + secrets.token_hex(4).upper()
+        status = "paid" if total == 0 else "unpaid"
+        cur = db.execute("""
+            INSERT INTO invoices(clinic_id,patient_id,invoice_number,subtotal_minor,
+                                 discount_minor,total_minor,status,created_by,created_at)
+            VALUES(?,?,?,?,?,?,?,?,?)
+        """, (g.user["clinic_id"], patient_id, invoice_number, subtotal,
+              discount, total, status, g.user["id"], now_utc()))
+        invoice_id = cur.lastrowid
+        db.executemany("""
+            INSERT INTO invoice_items(clinic_id,invoice_id,description,quantity_milli,
+                                      unit_price_minor,line_total_minor)
+            VALUES(?,?,?,?,?,?)
+        """, [(g.user["clinic_id"], invoice_id, *item) for item in normalized])
+        audit(db, g.user, "create", "invoice", invoice_id)
+        db.commit()
+        return jsonify(_invoice_payload(db, invoice_id, g.user["clinic_id"])), 201
+    except sqlite3.IntegrityError:
+        db.rollback()
+        return json_error("تعذر إنشاء الفاتورة بسبب تعارض في البيانات", 409)
+    finally:
+        db.close()
+
+
+@app.post("/api/invoices/<int:invoice_id>/payments")
+@auth_required({"clinic_admin", "receptionist"})
+def add_invoice_payment(invoice_id):
+    data = request.get_json(silent=True) or {}
+    amount = data.get("amount_minor")
+    method = str(data.get("method", "cash")).strip()
+    reference = str(data.get("reference", "")).strip()
+    methods = {"cash", "card", "bank_transfer", "wallet"}
+    if not _valid_positive_int(amount):
+        return json_error("قيمة الدفعة يجب أن تكون رقماً صحيحاً أكبر من صفر", 400)
+    if method not in methods or len(reference) > 120:
+        return json_error("طريقة الدفع أو الرقم المرجعي غير صالح", 400)
+
+    db = connect_db()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        invoice = db.execute("""
+            SELECT id, total_minor, status FROM invoices
+            WHERE id = ? AND clinic_id = ?
+        """, (invoice_id, g.user["clinic_id"])).fetchone()
+        if not invoice:
+            db.rollback()
+            return json_error("الفاتورة غير موجودة", 404)
+        if invoice["status"] == "void":
+            db.rollback()
+            return json_error("لا يمكن تحصيل دفعة لفاتورة ملغاة", 409)
+        paid = db.execute("""
+            SELECT COALESCE(SUM(amount_minor), 0) AS amount
+            FROM payments WHERE invoice_id = ? AND clinic_id = ?
+        """, (invoice_id, g.user["clinic_id"])).fetchone()["amount"]
+        remaining = invoice["total_minor"] - paid
+        if amount > remaining:
+            db.rollback()
+            return json_error("قيمة الدفعة أكبر من المبلغ المتبقي", 400)
+        cur = db.execute("""
+            INSERT INTO payments(clinic_id,invoice_id,amount_minor,method,reference,
+                                 received_by,paid_at)
+            VALUES(?,?,?,?,?,?,?)
+        """, (g.user["clinic_id"], invoice_id, amount, method, reference,
+              g.user["id"], now_utc()))
+        new_paid = paid + amount
+        new_status = "paid" if new_paid == invoice["total_minor"] else "partially_paid"
+        db.execute("UPDATE invoices SET status = ? WHERE id = ? AND clinic_id = ?",
+                   (new_status, invoice_id, g.user["clinic_id"]))
+        audit(db, g.user, "payment", "invoice", invoice_id)
+        db.commit()
+        return jsonify({
+            "payment_id": cur.lastrowid,
+            "invoice_id": invoice_id,
+            "paid_minor": new_paid,
+            "remaining_minor": invoice["total_minor"] - new_paid,
+            "status": new_status
+        }), 201
+    except sqlite3.IntegrityError:
+        db.rollback()
+        return json_error("تعذر تسجيل الدفعة", 409)
+    finally:
+        db.close()
+
+
+@app.get("/api/reports/financial")
+@auth_required({"clinic_admin"})
+def financial_report():
+    day = request.args.get("date", datetime.now(timezone.utc).date().isoformat())
+    try:
+        datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        return json_error("صيغة التاريخ يجب أن تكون YYYY-MM-DD", 400)
+    db = connect_db()
+    try:
+        invoices = db.execute("""
+            SELECT COUNT(*) AS count, COALESCE(SUM(total_minor), 0) AS total_minor
+            FROM invoices WHERE clinic_id = ? AND substr(created_at, 1, 10) = ?
+              AND status != 'void'
+        """, (g.user["clinic_id"], day)).fetchone()
+        payments = db.execute("""
+            SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total_minor
+            FROM payments WHERE clinic_id = ? AND substr(paid_at, 1, 10) = ?
+        """, (g.user["clinic_id"], day)).fetchone()
+        outstanding = db.execute("""
+            SELECT COALESCE(SUM(i.total_minor - COALESCE(p.paid_minor, 0)), 0) AS total_minor
+            FROM invoices i
+            LEFT JOIN (
+                SELECT clinic_id, invoice_id, SUM(amount_minor) AS paid_minor
+                FROM payments GROUP BY clinic_id, invoice_id
+            ) p ON p.invoice_id = i.id AND p.clinic_id = i.clinic_id
+            WHERE i.clinic_id = ? AND i.status != 'void'
+        """, (g.user["clinic_id"],)).fetchone()
+        return jsonify({
+            "date": day,
+            "invoices": {"count": invoices["count"], "total_minor": invoices["total_minor"]},
+            "payments": {"count": payments["count"], "total_minor": payments["total_minor"]},
+            "outstanding_minor": outstanding["total_minor"],
+            "currency": "EGP",
+            "amount_unit": "piastre"
+        })
+    finally:
+        db.close()
