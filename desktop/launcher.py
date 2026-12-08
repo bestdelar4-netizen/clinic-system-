@@ -18,6 +18,9 @@ if getattr(sys, "frozen", False):
 else:
     BUNDLE_DIR = Path(__file__).resolve().parents[1]
 
+# Make the project package importable when running the launcher from source.
+sys.path.insert(0, str(BUNDLE_DIR))
+
 # Keep mutable clinic data outside the installation directory so upgrades
 # cannot overwrite the database.
 APP_DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ClinicPro"
@@ -29,6 +32,8 @@ os.environ["CLINIC_DB_PATH"] = str(DB_PATH)
 if CONFIG_PATH.exists():
     try:
         settings = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if not isinstance(settings, dict):
+            settings = {}
     except (OSError, json.JSONDecodeError):
         settings = {}
 else:
