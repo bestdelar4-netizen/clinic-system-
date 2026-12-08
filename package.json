@@ -2,6 +2,11 @@
   "name": "clinic-app",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "sync:web": "node scripts/sync-web.mjs",
+    "cap:sync": "npm run sync:web && npx cap sync",
+    "android:open": "npx cap open android"
+  },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
     "@capacitor/cli": "^6.1.0",
