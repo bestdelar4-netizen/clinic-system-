@@ -35,5 +35,10 @@ if (/android:icon="[^"]*"/.test(manifest)) {
 } else {
   manifest = manifest.replace("<application", '<application android:icon="@mipmap/ic_launcher"');
 }
+if (/android:roundIcon="[^"]*"/.test(manifest)) {
+  manifest = manifest.replace(/android:roundIcon="[^"]*"/, 'android:roundIcon="@mipmap/ic_launcher_round"');
+} else {
+  manifest = manifest.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"');
+}
 await writeFile(manifestPath, manifest, "utf8");
 console.log("Clinic Pro native Android launcher icons applied.");
