@@ -472,8 +472,9 @@ def list_appointments():
             FROM appointments a
             JOIN patients p ON p.id = a.patient_id AND p.clinic_id = a.clinic_id
             WHERE a.clinic_id = ?
+              AND (? != 'doctor' OR a.doctor_id = ?)
             ORDER BY a.starts_at LIMIT 500
-        """, (g.user["clinic_id"],)).fetchall()
+        """, (g.user["clinic_id"], g.user["role"], g.user["id"])).fetchall()
         return jsonify({"items": [dict(r) for r in rows]})
     finally:
         db.close()
@@ -497,6 +498,10 @@ def create_appointment():
         if not patient:
             return json_error("المريض غير موجود في هذه العيادة", 404)
         doctor_id = data.get("doctor_id")
+        if g.user["role"] == "doctor":
+            if doctor_id is not None and doctor_id != g.user["id"]:
+                return json_error("لا يمكن للطبيب حجز موعد لطبيب آخر", 403)
+            doctor_id = g.user["id"]
         if doctor_id is not None:
             doctor = db.execute("""
                 SELECT id FROM users WHERE id = ? AND clinic_id = ?
@@ -812,8 +817,10 @@ def update_appointment(appointment_id):
     db = connect_db()
     try:
         row = db.execute(
-            "SELECT id FROM appointments WHERE id = ? AND clinic_id = ?",
-            (appointment_id, g.user["clinic_id"])
+            """SELECT id FROM appointments
+               WHERE id = ? AND clinic_id = ?
+                 AND (? != 'doctor' OR doctor_id = ?)""",
+            (appointment_id, g.user["clinic_id"], g.user["role"], g.user["id"])
         ).fetchone()
         if not row:
             return json_error("الحجز غير موجود في هذه العيادة", 404)
@@ -843,8 +850,10 @@ def list_visits():
             JOIN patients p ON p.id = v.patient_id AND p.clinic_id = v.clinic_id
             LEFT JOIN users u ON u.id = v.doctor_id AND u.clinic_id = v.clinic_id
             WHERE v.clinic_id = ? AND (? IS NULL OR v.patient_id = ?)
+              AND (? != 'doctor' OR v.doctor_id = ?)
             ORDER BY v.visit_at DESC, v.id DESC LIMIT 500
-        """, (g.user["clinic_id"], patient_id, patient_id)).fetchall()
+        """, (g.user["clinic_id"], patient_id, patient_id,
+              g.user["role"], g.user["id"])).fetchall()
         return jsonify({"items": [dict(row) for row in rows]})
     finally:
         db.close()
