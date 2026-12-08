@@ -268,6 +268,16 @@ def audit(db, user, action, entity_type, entity_id=None):
           str(entity_id) if entity_id is not None else None, now_utc()))
 
 
+@app.get("/clinic-pro-icon.svg")
+def clinic_pro_icon():
+    return send_from_directory(WEB_DIR, "clinic-pro-icon.svg", mimetype="image/svg+xml")
+
+
+@app.get("/manifest.webmanifest")
+def web_manifest():
+    return send_from_directory(WEB_DIR, "manifest.webmanifest", mimetype="application/manifest+json")
+
+
 @app.get("/")
 def web_app():
     return send_from_directory(WEB_DIR, "index.html")
