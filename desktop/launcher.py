@@ -28,6 +28,7 @@ APP_DATA.mkdir(parents=True, exist_ok=True)
 DB_PATH = APP_DATA / "clinic.db"
 CONFIG_PATH = APP_DATA / "settings.json"
 os.environ["CLINIC_DB_PATH"] = str(DB_PATH)
+os.environ["CLINIC_WEB_DIR"] = str(BUNDLE_DIR / "web")
 
 if CONFIG_PATH.exists():
     try:
@@ -48,7 +49,7 @@ if settings.get("license_public_key"):
     os.environ.setdefault("CLINIC_LICENSE_PUBLIC_KEY", settings["license_public_key"])
 
 # Import only after selecting the writable database location.
-from server import app as server_module  # noqa: E402
+import app as server_module  # noqa: E402
 
 app = server_module.app
 init_db = server_module.init_db
