@@ -5,7 +5,8 @@
   "scripts": {
     "sync:web": "node scripts/sync-web.mjs",
     "cap:sync": "npm run sync:web && npx cap sync",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "android:icon": "node scripts/apply-android-icon.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
