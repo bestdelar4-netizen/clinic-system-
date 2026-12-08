@@ -100,6 +100,7 @@ class EncryptedBackupTests(unittest.TestCase):
                          (self.clinic_id,)).fetchone()
         self.assertEqual(row["full_name"], "مريض اختبار")
         db.close()
+        self.assertEqual(self.client.get("/api/auth/me", headers=self.headers).status_code, 401)
 
     def test_restore_rejects_tampered_backup(self):
         response = self.client.post(
@@ -113,6 +114,26 @@ class EncryptedBackupTests(unittest.TestCase):
         os.environ.pop("CLINIC_BACKUP_KEY", None)
         response = self.client.get("/api/admin/backup", headers=self.headers)
         self.assertEqual(response.status_code, 503)
+
+
+    def test_restore_rejects_backup_without_active_clinic_admin(self):
+        response = self.client.get("/api/admin/backup", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        cipher = Fernet(os.environ["CLINIC_BACKUP_KEY"].encode("ascii"))
+        payload = json.loads(cipher.decrypt(response.data).decode("utf-8"))
+        payload["tables"]["users"] = []
+        invalid_backup = cipher.encrypt(json.dumps(payload).encode("utf-8"))
+        restored = self.client.post(
+            "/api/admin/restore", headers=self.headers,
+            data={"backup": (io.BytesIO(invalid_backup), "no-admin.enc")},
+            content_type="multipart/form-data"
+        )
+        self.assertEqual(restored.status_code, 400)
+        db = clinic_app.connect_db()
+        count = db.execute("SELECT COUNT(*) AS n FROM users WHERE clinic_id=?",
+                           (self.clinic_id,)).fetchone()["n"]
+        db.close()
+        self.assertEqual(count, 1)
 
 
 if __name__ == "__main__":
