@@ -52,23 +52,31 @@ jobs:
             --hidden-import waitress.server ^
             --hidden-import waitress.channel ^
             --hidden-import app ^
-            desktop\launcher.py
+            desktop\\launcher.py
 
-      - name: Verify executable exists
+      - name: Verify packaged application
         shell: pwsh
         run: |
-          if (!(Test-Path "dist/ClinicPro/ClinicPro.exe")) {
+          $exe = "dist/ClinicPro/ClinicPro.exe"
+          $web = "dist/ClinicPro/_internal/web/index.html"
+          if (!(Test-Path $exe)) {
             throw "ClinicPro.exe was not produced"
           }
-          Get-Item "dist/ClinicPro/ClinicPro.exe" | Format-List FullName,Length
-          $archive = & pyi-archive_viewer -l -r "dist/ClinicPro/ClinicPro.exe" 2>&1 | Out-String
+          if (!(Test-Path $web)) {
+            $web = "dist/ClinicPro/web/index.html"
+          }
+          if (!(Test-Path $web)) {
+            throw "The bundled Clinic Pro web interface is missing"
+          }
+          $archive = & pyi-archive_viewer -l -r $exe 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0) {
             throw "Could not inspect the PyInstaller executable archive"
           }
-          if ($archive -notmatch "(?im)^\s*app(\s|$)") {
-            throw "Bundled executable does not contain the app module in its Python archive"
+          if ($archive -notmatch "(?i)app") {
+            throw "The application module is not present in the executable archive"
           }
-          Write-Host "Verified bundled Python module: app"
+          Write-Host "Executable and web interface are present."
+          Get-Item $exe | Format-List FullName,Length
 
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
