@@ -1,15 +1,15 @@
 # Windows standalone build
 
-## Build
+## Build locally
 
 On Windows 10/11 with Python 3.10+ installed:
 
 1. Clone the repository and switch to `feature/clinic-pro`.
 2. Open Command Prompt in the repository folder.
-3. Run `desktop\\build_windows.bat`.
-4. The distributable folder is `dist\\ClinicPro\\`. Keep the entire folder together; launch `ClinicPro.exe`.
+3. Run `desktop\build_windows.bat`.
+4. The distributable folder is `dist\ClinicPro\`. Keep the entire folder together; launch `ClinicPro.exe`.
 
-The launcher starts Waitress bound to `127.0.0.1` only and opens the dashboard in the default browser. It does not expose the service to the local network or internet. The PyInstaller build explicitly bundles `server.app` and its package modules; the CI build inspects the executable archive to catch the missing-server packaging regression.
+The GitHub Actions workflow `.github/workflows/clinic-windows-build.yml` also builds the Windows folder on changes to `server/**`, `web/**`, or `desktop/**`. The workflow checks that `ClinicPro.exe` and the bundled web interface exist and inspects the PyInstaller archive for the server module.
 
 ## First launch
 
@@ -19,7 +19,7 @@ The first launch asks for clinic name, administrator username, display name and 
 
 The database and local settings are stored under:
 
-`%LOCALAPPDATA%\\ClinicPro\\`
+`%LOCALAPPDATA%\ClinicPro\`
 
 - `clinic.db`: clinic records and user accounts.
 - `settings.json`: local backup encryption key and optional license verification public key.
@@ -30,6 +30,11 @@ This data folder is intentionally separate from the program folder. Back it up b
 
 The seller's Ed25519 private signing key must remain offline and must never be packaged. The public verification key can be placed in `settings.json` as `license_public_key` before first launch, or provided through the `CLINIC_LICENSE_PUBLIC_KEY` environment variable. The private key is never needed by the clinic application.
 
-## Current limitations
+## Important release limitations
 
-This creates a Windows desktop packaging foundation for the existing Flask + SQLite backend. It does not yet produce a signed installer, automatic updates, or an Android offline database. The Android dashboard currently calls the Flask `/api` endpoints; copying it into Capacitor alone does not make it standalone. Do not distribute as a finished commercial release until Windows builds are run on a clean Windows machine and the Android local SQLite data layer, license provisioning, backup/restore and security checks are completed.
+- The Windows build is a local desktop package, not a signed installer. Distribute the **entire** `dist\ClinicPro\` folder, not only the EXE.
+- The first successful CI package is not a substitute for testing on a clean Windows computer. Confirm first-run setup, restart persistence, backup/restore, licensing, and uninstall/upgrade behavior.
+- The Windows launcher creates a local backup encryption key in `settings.json`. Protect that file; losing it can make locally encrypted backups unrecoverable.
+- Android is not yet a standalone offline release. The Android SQLite modules are partial and the dashboard still calls Flask `/api`; a Capacitor WebView APK would not provide the complete offline clinic workflow.
+
+**Release status:** Windows packaging can be built by CI; final commercial release remains blocked on clean-machine verification and security review. Android APK release remains blocked on completing the native UI/repository integration, the missing local billing/report/license/backup workflows, and real-device offline tests.
