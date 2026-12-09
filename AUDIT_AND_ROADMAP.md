@@ -1,69 +1,65 @@
-# Clinic Pro — Technical Audit & Delivery Plan
+# Clinic Pro — مراجعة تقنية وخطة التسليم
 
-## Audit date
-2026-12-08
+آخر تحديث: 2026-12-09  
+المستودع: `bestdelar4-netizen/clinic-system-`  
+فرع التطوير: `feature/clinic-pro`  
+طلب الدمج: #1 إلى `main` — مفتوح وغير مدمج.
 
-## Repository baseline
-- Repository: `bestdelar4-netizen/clinic-system-`
-- Default branch: `main`
-- Work branch: `feature/clinic-pro` (created to keep the existing main branch untouched)
-- Current app entry points inspected: `clinic.html` and `www/index.html`
-- Both entry points currently resolve to the same Git blob (SHA: `f6142bbe44c21b34de8d12cf8d499cfa261b7417`).
-- `package.json` currently contains only the Capacitor 6 dependencies.
-- The README describes `server/`, `google-sheet/`, and a GitHub Actions APK workflow, but the referenced files could not be fetched at the documented paths. These instructions must be reconciled with the actual repository before release.
+## الحالة الفعلية
 
-## What exists today
-- Arabic RTL, responsive, light/dark interface.
-- Patient records with phone numbers.
-- Appointment scheduling and attendance status.
-- Per-patient complaint / prescription notes and visit dates.
-- Browser `localStorage` persistence.
-- Capacitor Android wrapper dependencies.
+### مكتمل على مستوى التأسيس
+- واجهة عربية RTL في `web/index.html` تعمل مع Flask API.
+- قاعدة بيانات الخادم وجداول العيادات والمستخدمين والمرضى والمواعيد والزيارات والفواتير والمدفوعات والتراخيص وسجلات التدقيق.
+- أدوار مدير العيادة والطبيب والاستقبال، مع فحوص صلاحيات ونطاق العيادة في مسارات API.
+- إدارة المرضى والمواعيد والزيارات الطبية والفواتير والتحصيل والتقرير المالي.
+- أساس تشفير النسخ الاحتياطية واستعادتها لكل عيادة.
+- أساس تفعيل ترخيص موقّع Ed25519 والتحقق من المزايا وتاريخ الانتهاء.
+- حد أساسي لمحاولات تسجيل الدخول.
+- اختبارات آلية للخادم؛ آخر تشغيلين معروفين على الالتزام `fdec3c8` نجحا.
+- ملفات تأسيس SQLite محلية لأندرويد وتسجيل دخول محلي ومستودع محلي جزئي في `src/android/`.
+- أيقونة وهوية التطبيق وملفات بناء Windows.
 
-## Critical gaps before commercial use
-1. **No authentication or authorization:** anyone opening the current app on a shared device can access the locally stored records.
-2. **No clinic tenancy boundary:** there is no server-side clinic identifier or access policy to prevent one clinic from seeing another clinic's data.
-3. **Local-only storage:** browser storage is not a secure, multi-device database and may be cleared with browser/app data.
-4. **No invoices or payment ledger.**
-5. **No operational or financial reports.**
-6. **No verified backup / restore workflow.**
-7. **No license activation or clinic subscription/entitlement enforcement.**
-8. **Documentation/build mismatch:** README references server, Google Sheets and CI files that were not found at the documented paths during this audit.
-9. **Branding mismatch:** current visible footer still says `Eng-Mahmoud Alaa`; commercial branding must be confirmed and updated consistently to `Eng-Seif Mohamed`.
+### غير مكتمل — يمنع إعلان المنتج جاهزاً
+1. **Android UI integration:** واجهة `web/index.html` ما زالت تستدعي `/api`، ولم يتم تحويل كل الشاشات إلى المستودع المحلي. وجود ملفات SQLite لا يعني أن التطبيق يعمل Offline.
+2. **Android feature parity:** المستودع المحلي لا يغطي بعد كامل إدارة المستخدمين والفواتير والمدفوعات والتقارير والتفعيل والنسخ الاحتياطي والاستعادة.
+3. **Android data protection:** قاعدة الهاتف تستخدم حالياً `no-encryption`; يلزم اعتماد حماية مناسبة للبيانات الطبية ومراجعتها.
+4. **Android build:** لا يوجد مشروع Android أصلي مُثبت ومُختبر ولا APK إصدار معتمد.
+5. **Windows release verification:** يوجد مسار PyInstaller، لكن يلزم إعادة بناء من الالتزام النهائي واختبار المجلد الناتج على Windows نظيف.
+6. **Security review:** يلزم اختبار CSRF/CORS بحسب نمط النشر، إدارة الجلسات، تخزين الأسرار، صلاحيات كل endpoint، التحقق من المدخلات، وتسجيل الأحداث دون بيانات طبية.
+7. **Backup/restore operations:** يلزم اختبار استعادة كامل على نسخة منفصلة، وإثبات حفظ مفاتيح التشفير واسترجاعها وإدارة الاحتفاظ.
+8. **Licensing operations:** يلزم تشغيل أداة إصدار التراخيص من بيئة خاصة، وحفظ المفتاح الخاص خارج GitHub وخارج تطبيق العميل، واختبار التجديد والتلاعب والانتهاء.
+9. **Product release:** يلزم سياسة خصوصية وشروط استخدام وسياسة نسخ احتياطي واحتفاظ بالبيانات وتعليمات تثبيت وترقية ودعم.
 
-## Required target architecture
-- A single-tenant-per-clinic data model enforced on the server (every business record carries a `clinic_id`; clinic scope is derived from the authenticated session, never trusted from client input).
-- Roles: `clinic_admin`, `doctor`, and `receptionist`, with server-side permission checks on every protected operation.
-- Relational database with migrations, foreign keys, unique constraints, and transactional invoice/payment operations.
-- Password hashing using a modern password-hashing implementation; secure session/token handling; rate limiting and audit logging.
-- License activation bound to a clinic installation, verified cryptographically. Private signing material must never be shipped inside the APK or repository.
-- Encrypted, authenticated backups with restore validation and clear retention policy.
-- No real patient data in development fixtures, screenshots, logs, or test output.
+## ترتيب التنفيذ المطلوب
 
-## Delivery phases
-### Phase 0 — Audit and safety
-- Keep work on `feature/clinic-pro`.
-- Reconcile repository contents and README claims.
-- Preserve the current UI as a legacy reference until migration is tested.
+### المرحلة 1 — Android مستقل
+- توصيل شاشة الإعداد الأولي وتسجيل الدخول المحلي.
+- توحيد عقد المستودع المحلي مع الواجهات الحالية.
+- إكمال المرضى والمواعيد والزيارات والفواتير والمدفوعات والتقارير وإدارة الفريق.
+- تنفيذ التفعيل المحلي الموثوق والتحقق من توقيع Ed25519 دون تضمين المفتاح الخاص.
+- تنفيذ نسخ احتياطي واستعادة مشفرين، مع اختبار استرجاع حقيقي.
+- ترقية SQLite إلى تشفير مناسب وإدارة المفتاح بطريقة آمنة.
+- إضافة اختبارات للمستودع المحلي والصلاحيات والعزل.
 
-### Phase 1 — Secure backend foundation
-- Define clinic, user, role, patient, appointment, visit, invoice, payment, license, and audit-log schemas.
-- Add authentication, clinic scoping, role enforcement, validation, and automated tests.
-- Add migrations and safe configuration via environment variables.
+### المرحلة 2 — الحزم
+- إنشاء مشروع Capacitor Android وتثبيت الإضافات المطلوبة.
+- إضافة CI لبناء APK والتحقق من محتوياته.
+- إنشاء Windows artifact من نفس الالتزام النهائي واختبار التشغيل على جهاز نظيف.
+- التحقق من الأيقونات واسم التطبيق ومكان البيانات وسلوك الترقية.
 
-### Phase 2 — Product workflows
-- Connect the Arabic RTL interface to authenticated APIs.
-- Add doctor/receptionist accounts and permission-aware screens.
-- Add invoices, receipts, payments, and financial reports.
+### المرحلة 3 — اعتماد الإصدار
+- اختبارات عزل عيادتين، وحدود الأدوار، والفواتير والدفعات المتزامنة.
+- اختبار النسخ والاستعادة والتراخيص المنتهية والمعدّلة.
+- مراجعة أمنية مستقلة وتجربة استخدام دون بيانات مرضى حقيقية.
+- إصدار نسخ تجريبية، ثم اعتماد الإصدار التجاري بعد قبول الاختبارات.
 
-### Phase 3 — Operations and licensing
-- Add encrypted backup/restore and tested recovery procedures.
-- Add offline-verifiable signed clinic activation codes, expiry/feature policy, and a private license-generation utility.
-- Add build/release workflow and deployment instructions.
+## تحذيرات السلامة
 
-### Phase 4 — Release readiness
-- Test isolation between two clinics, role boundaries, backup restoration, license tampering, and mobile/desktop flows.
-- Add privacy notice, terms, data retention guidance, and deployment hardening checklist.
+- لا تستخدم بيانات مرضى حقيقية في الاختبارات أو الصور أو السجلات.
+- لا تنشر خادم التطوير على الإنترنت.
+- لا ترفع قاعدة البيانات أو كلمات المرور أو مفاتيح التوقيع الخاصة إلى المستودع.
+- لا توزّع Windows EXE وحده؛ يجب توزيع مجلد `dist/ClinicPro/` كاملاً.
+- لا تصف APK WebView متصلاً بخادم بأنه تطبيق مستقل أو Offline.
 
-## Release blockers
-The current localStorage-only app is a prototype, not safe for real patient records or multi-user commercial deployment. Do not import real patient data until authentication, clinic isolation, server-side storage, backups, and security tests are complete.
+## تعريف «100% جاهز»
+لا يُستخدم هذا الوصف إلا بعد اكتمال المراحل أعلاه، ونجاح الاختبارات الآلية، وبناء APK وWindows من الالتزام نفسه، واختبار الحزمتين على أجهزة نظيفة، ومراجعة أمنية وتشغيلية موثقة.
