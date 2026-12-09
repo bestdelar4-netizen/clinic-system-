@@ -183,3 +183,47 @@ export function getLocalSession() {
 export function logoutLocal() {
   activeSession = null;
 }
+
+export async function listLocalUsers() {
+  if (!activeSession || activeSession.role !== "clinic_admin") {
+    throw new Error("هذه العملية متاحة لمدير العيادة فقط.");
+  }
+  const db = await openClinicDatabase();
+  const result = await db.query(
+    `SELECT id, username, display_name, role, active, created_at
+     FROM users WHERE clinic_id = ? ORDER BY role, display_name`,
+    [activeSession.clinicId]
+  );
+  return result.values || [];
+}
+
+export async function createLocalUser(input) {
+  if (!activeSession || activeSession.role !== "clinic_admin") {
+    throw new Error("هذه العملية متاحة لمدير العيادة فقط.");
+  }
+  const username = String(input?.username || "").trim().toLowerCase();
+  const displayName = String(input?.display_name || "").trim();
+  const role = String(input?.role || "");
+  if (!/^[a-zA-Z0-9_.-]{3,40}$/.test(username) ||
+      displayName.length < 2 || displayName.length > 160 ||
+      !["doctor", "receptionist"].includes(role)) {
+    throw new Error("بيانات حساب الموظف غير صالحة.");
+  }
+  const passwordHash = await hashPassword(String(input?.password || ""));
+  const db = await openClinicDatabase();
+  try {
+    const result = await db.run(
+      `INSERT INTO users
+       (clinic_id, username, password_hash, role, display_name, active, created_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?)`,
+      [activeSession.clinicId, username, passwordHash, role, displayName, new Date().toISOString()]
+    );
+    return { id: insertedId(result), username, display_name: displayName, role };
+  } catch (error) {
+    if (String(error?.message || "").toLowerCase().includes("unique")) {
+      throw new Error("اسم المستخدم مستخدم بالفعل.");
+    }
+    throw error;
+  }
+}
+
