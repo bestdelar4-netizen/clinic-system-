@@ -1,16 +1,35 @@
 # Clinic Pro — سجل العيادة
 
-نظام لإدارة العيادات باللغة العربية. يجري تطوير المشروع تدريجياً لتحويل النسخة التجريبية إلى منتج متعدد العيادات مع حسابات وصلاحيات وفواتير وتقارير ونسخ احتياطي وتفعيل مستقل لكل عيادة.
+نظام عربي لإدارة العيادات، تحت التطوير التجاري بواسطة **Eng-Seif Mohamed**.
 
-## الحالة الحالية
+> **الحالة الحالية: نسخة تطوير وليست إصداراً جاهزاً للبيع أو للاستخدام ببيانات مرضى حقيقية.** نجاح اختبارات الـ API لا يعني أن حزم Android وWindows تم اختبارها على أجهزة فعلية.
 
-- `web/index.html`: لوحة Clinic Pro الجديدة بالعربية، وتعمل من خلال خادم Flask وتستخدم واجهات API.
-- `clinic.html` و`www/index.html`: الواجهة التجريبية القديمة، وتخزن البيانات محلياً في المتصفح.
-- `server/app.py`: بداية واجهة API بخادم Flask وقاعدة SQLite، مع حسابات مستخدمين، أدوار، رموز دخول، ونطاق بيانات مرتبط بالعيادة.
-- `AUDIT_AND_ROADMAP.md`: تقرير الفحص وخطة التسليم.
-- `server/README.md`: تعليمات تشغيل الـ API وحدوده الحالية.
+## ما هو موجود حالياً
 
-## تشغيل النظام والواجهة الجديدة محلياً
+- لوحة عربية RTL في `web/index.html` متصلة بواجهة Flask API.
+- خادم SQLite في `server/app.py` مع حسابات وأدوار: مدير العيادة والطبيب والاستقبال.
+- إدارة المرضى والمواعيد والزيارات الطبية.
+- الفواتير وبنودها والمدفوعات والتقرير المالي.
+- عزل سجلات العيادات على مستوى الخادم، وتحديد صلاحيات الأدوار.
+- أساس تشفير النسخ الاحتياطية واستعادتها، وتفعيل تراخيص موقعة Ed25519.
+- حد أساسي لمحاولات تسجيل الدخول.
+- ملفات تأسيس قاعدة Android المحلية وتسجيل الدخول والمستودع المحلي في `src/android/`.
+- حزمة Windows عبر PyInstaller في `desktop/` وسير عمل بناء Windows في GitHub Actions.
+
+## ما لم يكتمل بعد — مهم
+
+### Android
+ملفات SQLite المحلية وتسجيل الدخول والمستودع موجودة، لكنها **ليست موصولة بالكامل بواجهة لوحة التحكم**. واجهة `web/index.html` ما زالت تستخدم مسارات Flask `/api`. كما أن المستودع المحلي لا يغطي بعد كل وظائف الفواتير والمدفوعات والتقارير وإدارة الفريق والنسخ الاحتياطي والتفعيل. لا يوجد APK مستقل مكتمل ومختبر حالياً.
+
+### Windows
+يوجد مسار بناء لنسخة Windows. ناتج التوزيع هو مجلد `dist/ClinicPro/` كاملاً ويحتوي على `ClinicPro.exe`؛ لا توزّع ملف EXE وحده. نجاح بناء CI لا يغني عن اختبار التشغيل والتثبيت والترقية والنسخ الاحتياطي على جهاز Windows نظيف.
+
+### الأمان والإطلاق التجاري
+يلزم استكمال مراجعة الصلاحيات، وحماية قاعدة بيانات الهاتف، وإدارة مفاتيح النسخ الاحتياطي والتراخيص، وسياسة كلمات المرور والجلسات، وعمليات الاستعادة، واختبارات العزل والأدوار، وإعدادات النشر الآمن. قاعدة Android الحالية مهيأة بـ `no-encryption`؛ لذلك لا تعتبر حماية بيانات الهاتف مكتملة.
+
+**ممنوع استخدام بيانات مرضى حقيقية أو نشر الخادم على الإنترنت قبل إكمال مراجعة الأمان والتشغيل.** لا تضع قواعد البيانات أو كلمات المرور أو مفاتيح التوقيع الخاصة في GitHub أو داخل APK.
+
+## تشغيل نسخة الخادم للتطوير
 
 يتطلب Python 3.10 أو أحدث:
 
@@ -22,71 +41,42 @@ python -m flask --app app create-admin
 python -m flask --app app run --host 127.0.0.1 --port 5000
 ```
 
-سيطلب الأمر إنشاء اسم العيادة واسم مستخدم المدير وكلمة مرور قوية لا تقل عن 12 حرفاً. بعد التشغيل افتح `http://127.0.0.1:5000/` لتظهر لوحة التحكم وتسجيل الدخول.
-
-## نقاط API المتاحة حالياً
-
-- الدخول والخروج والتحقق من الحساب: `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`.
-- إدارة المستخدمين: `GET /api/users` لعرض الفريق و`POST /api/users` لإنشاء طبيب أو استقبال بواسطة المدير.
-- المرضى: `GET/POST /api/patients`.
-- المواعيد: `GET/POST /api/appointments`.
-- الفواتير: `GET/POST /api/invoices` و`GET /api/invoices/<id>`.
-- التحصيل: `POST /api/invoices/<id>/payments` للمدير والاستقبال.
-- التقرير المالي: `GET /api/reports/financial?date=YYYY-MM-DD` للمدير.
-- تفاصيل الحقول ووحدة العملة في `server/README.md`.
+ينشئ أمر `create-admin` العيادة وحساب المدير تفاعلياً. افتح `http://127.0.0.1:5000/`.
 
 ## الاختبارات
 
-أضيفت اختبارات للفواتير والدفعات وعزل العيادات، مع GitHub Actions. لتشغيلها محلياً:
+من مجلد `server`:
 
 ```bash
-cd server
 python -m unittest discover -s tests -v
 ```
 
-لم يتم تأكيد نجاح تشغيل الاختبارات على GitHub بعد؛ راجع تبويب Actions قبل اعتبار هذه المرحلة مجتازة.
+يوجد سير عمل GitHub Actions لاختبارات الـ API وفحص صياغة JavaScript في `.github/workflows/clinic-api-tests.yml`. يجب مراجعة نتيجة آخر تشغيل قبل اعتماد أي تغيير.
 
-## تنبيه أمني مهم
+## بناء Windows
 
-الواجهة القديمة ليست مناسبة لتخزين بيانات مرضى حقيقية أو للاستخدام التجاري متعدد المستخدمين؛ لأنها تعتمد على `localStorage` ولا توفر تسجيل دخول أو عزل بيانات على الخادم.
+على Windows 10/11 مع Python 3.10+:
 
-واجهة Clinic Pro الجديدة مرتبطة بتسجيل الدخول والمرضى والفواتير والتحصيل والتقارير وحسابات الفريق. لكنها ما زالت مرحلة تأسيس وليست إصداراً إنتاجياً؛ فالنسخ الاحتياطي والاستعادة وتفعيل التراخيص واختبارات الأمان وتجهيز النشر ما زالت ضمن خطة التطوير. النسخ الاحتياطي والاستعادة وتفعيل التراخيص واختبارات الأمان وتجهيز النشر ما زالت ضمن خطة التطوير. لا تفتح الخادم على الإنترنت ولا تستخدم بيانات مرضى حقيقية قبل إكمال هذه المتطلبات ومراجعتها.
-
-لا ترفع قاعدة البيانات أو كلمات المرور أو مفاتيح التوقيع أو أي بيانات مرضى إلى GitHub. راجع `.gitignore` قبل أي نشر.
-
-## هوية التطبيق والأيقونة
-
-- الأيقونة الطبية المتجهة في `assets/clinic-pro-icon.svg` وتُعرض داخل الواجهة وفي تبويب المتصفح.
-- `web/manifest.webmanifest` يعرّف اسم التطبيق وألوانه ووضع العرض المستقل للمتصفحات الداعمة.
-- `npm run sync:web` ينسخ الواجهة والأيقونة وملف manifest إلى `www/` قبل مزامنة Capacitor.
-- اسم تطبيق Capacitor أصبح `Clinic Pro`. أُضيفت موارد Android الأصلية (أيقونة تكيفية وإصدار للأجهزة الأقدم) وسكربت تطبيقها بعد إنشاء مشروع Android.
-
-بعد تجهيز Android SDK وJava على جهاز التطوير، نفّذ مرة واحدة:
-
-```bash
-npx cap add android
-npm run sync:web
-npm run android:icon
-npx cap sync android
+```bat
+desktop\build_windows.bat
 ```
 
-ثم افتح المشروع عبر `npm run android:open`. لم يُنشأ مجلد Android الأصلي أو APK حتى الآن، لذلك لا نعتبر حزمة الهاتف جاهزة قبل تنفيذ هذه الخطوات وبناء APK واختباره.
+انقل مجلد `dist\ClinicPro\` بالكامل. تحفظ نسخة سطح المكتب بياناتها وإعداداتها في:
 
-## العلامة التجارية
+```
+%LOCALAPPDATA%\ClinicPro\
+```
 
-Eng-Seif Mohamed
+راجع `desktop/README.md` قبل التوزيع.
 
-## Windows standalone packaging
+## Android — المرحلة التالية المطلوبة
 
-A Windows packaging foundation is available in `desktop/`:
+بعد استكمال ربط كل شاشات الواجهة بالمستودع المحلي، واختبارات SQLite والصلاحيات والترخيص والنسخ الاحتياطي والاستعادة، يلزم إنشاء مشروع Capacitor Android وبناء APK واختباره على أجهزة فعلية. ملفات الموارد والأيقونة موجودة في `assets/android/` والسكربت `scripts/apply-android-icon.mjs`.
 
-- Run `desktop\\build_windows.bat` on Windows 10/11 with Python 3.10+.
-- The distributable folder is `dist\\ClinicPro\\`; copy the whole folder, not only the EXE.
-- The launcher binds to localhost only and stores its SQLite database and local settings in `%LOCALAPPDATA%\\ClinicPro\\`.
-- GitHub Actions workflow `.github/workflows/clinic-windows-build.yml` builds a Windows artifact on pushes to `feature/clinic-pro` that touch application/build files, or by manual workflow dispatch.
+## مستندات التطوير
 
-This is a build pipeline foundation, not a verified release. Confirm a successful Actions run and test the artifact on a clean Windows machine before distributing it.
+- `AUDIT_AND_ROADMAP.md`: مراجعة الفجوات وخطة التسليم.
+- `server/README.md`: توثيق API والنسخ الاحتياطي والترخيص.
+- `docs/ANDROID_SQLITE_IMPLEMENTATION.md`: تصميم قاعدة Android المحلية.
+- `docs/STANDALONE_ARCHITECTURE.md`: تصور التشغيل المستقل.
 
-## Android standalone status
-
-Capacitor currently packages the dashboard assets, but the dashboard still calls the Flask `/api` routes. A true independent Android release still requires an on-device SQLite implementation and migration of the dashboard's authentication, patients, appointments, visits, invoices, payments, reports, license and backup operations to local storage. Do not treat a webview-only APK as an offline standalone clinic system.
