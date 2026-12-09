@@ -115,7 +115,50 @@ $("invoiceForm").addEventListener("submit",async e=>{e.preventDefault();try{cons
 $("invoicesTable").addEventListener("click",async e=>{const b=e.target.closest("[data-pay]");if(!b)return;const remaining=Number(b.dataset.rem);if(remaining<=0){toast("الفاتورة مسددة بالكامل");return}const amount=prompt("المبلغ المراد تحصيله بالجنيه. المتبقي: "+(remaining/100).toFixed(2));if(amount===null)return;const minor=Math.round(Number(amount)*100);if(!Number.isFinite(minor)||minor<=0){toast("أدخل مبلغاً صحيحاً");return}try{await api("/invoices/"+b.dataset.pay+"/payments",{method:"POST",body:JSON.stringify({amount_minor:minor,method:"cash"})});await loadInvoices();toast("تم تسجيل الدفعة")}catch(err){toast(err.message)}});
 $("loadReport").onclick=()=>loadReport().catch(e=>toast(e.message));
 $("userForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/users",{method:"POST",body:JSON.stringify({display_name:$("newDisplayName").value.trim(),username:$("newUsername").value.trim(),password:$("newPassword").value,role:$("newRole").value})});$("userForm").reset();await loadUsers();toast("تم إنشاء الحساب")}catch(err){toast(err.message)}});
+$("localSetupForm").addEventListener("submit",async e=>{
+e.preventDefault();
+$("setupError").textContent="";
+try{
+const payload={
+clinic_name:$("setupClinicName").value.trim(),
+display_name:$("setupDisplayName").value.trim(),
+username:$("setupUsername").value.trim(),
+password:$("setupPassword").value
+};
+const result=await api("/auth/setup",{method:"POST",body:JSON.stringify(payload)});
+state.token=result.token;
+sessionStorage.setItem("clinic_token",result.token);
+state.user=result.user;
+state.clinic=result.clinic;
+$("localSetupForm").classList.add("hidden");
+$("loginForm").classList.remove("hidden");
+showApp();
+const license=await loadLicense();
+if(license.status==="active")await loadHome();
+else if(state.user.role==="clinic_admin")nav("license");
+}catch(err){$("setupError").textContent=err.message}
+});
+async function initializeAuth(){
+if(isNativeClinicApp){
+try{
+const needsSetup=await clinicLocalSetupRequired();
+if(needsSetup){
+state.token="";
+sessionStorage.removeItem("clinic_token");
+$("loginForm").classList.add("hidden");
+$("localSetupForm").classList.remove("hidden");
+showLogin();
+return;
+}
+}catch(err){
+$("loginError").textContent="تعذر فحص إعداد العيادة: "+err.message;
+}
+}
+$("localSetupForm").classList.add("hidden");
+$("loginForm").classList.remove("hidden");
 if(state.token)boot();else showLogin();
+}
+initializeAuth();
 })();
 })();
 </script>
