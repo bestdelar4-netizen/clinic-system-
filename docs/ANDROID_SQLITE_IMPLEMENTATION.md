@@ -36,3 +36,10 @@
 Windows and Android remain separate local installations in the first release. There is no cloud dependency and no automatic device-to-device sync. Any future LAN transfer must be designed as a separate, explicit feature with conflict handling and encrypted transport.
 
 Do not mark Android standalone complete until every listed operation works with the device offline and the APK has passed a real-device test.
+## Billing repository progress
+
+- Added `src/android/local-billing.js` with clinic-scoped offline invoice listing/details, invoice creation with line items, and payment recording.
+- Monetary values are represented as integer minor units (for EGP, piastres); quantities use thousandths to avoid floating-point currency storage.
+- Invoice creation and payment recording use database transactions. Payment amounts cannot exceed the outstanding balance, and invoice status is updated to unpaid/partially_paid/paid.
+- Access is role checked: clinic admin, doctor, and receptionist can view/create invoices; only clinic admin and receptionist can record payments.
+- This module is not yet connected to the visible Android UI and has not yet been exercised on an Android device. It is an implementation step, not evidence of a finished APK.
