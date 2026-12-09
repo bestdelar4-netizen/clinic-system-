@@ -5,6 +5,7 @@
 - `@capacitor-community/sqlite` is now declared as an Android dependency.
 - `src/android/local-database.js` provides a native-only SQLite connection and schema migration version 1.
 - `src/android/clinic-repository.js` provides the first role-scoped local operations for patients, doctors, appointments, and medical visits.
+- `src/android/local-auth.js` now provides first-run clinic/admin creation, local login, in-memory session handling, and PBKDF2-SHA-256 password hashing with a per-user random salt.
 - The initial local schema covers clinics, users, patients, appointments, visits, invoices, invoice items, payments, licenses, audit logs, and app settings.
 - The Android Capacitor platform folder has not yet been generated.
 - The dashboard in `web/index.html` is still API-driven and calls `/api`; it does not use the new database module yet.
@@ -15,14 +16,15 @@
 1. Added the Capacitor SQLite plugin compatible with the project's Capacitor 6 dependencies.
 2. Added a versioned local database module. It refuses to run in a browser, opens an app-private SQLite database on native Android, enables foreign keys, and applies schema migrations through `PRAGMA user_version`.
 3. Added local repository operations for patient search/creation, active doctor lookup, appointment listing/creation/status changes, and medical visit listing/creation. Repository methods enforce role checks and clinic scoping.
-4. Kept Windows' Flask/SQLite implementation unchanged.
+4. Added local first-run clinic and administrator creation plus PBKDF2-SHA-256 password hashing and local login primitives. The UI is not wired to these primitives yet.
+5. Kept Windows' Flask/SQLite implementation unchanged.
 
 ## Remaining work before an offline APK is valid
 
 1. Generate the Android platform and install/sync the native SQLite plugin.
 2. Add a frontend bundler and an Android-specific entry point that imports the native database module.
 3. Connect the Android UI to the repository instead of the current `/api` fetch adapter.
-4. Implement local authentication/session handling and enforce the same role permissions as the Windows backend. The receptionist must never read medical visit records.
+4. Wire `src/android/local-auth.js` into the Android UI, add login throttling and account-management flows, and enforce the same role permissions as the Windows backend. The receptionist must never read medical visit records.
 5. Implement invoices, payments, financial reports, team management, license activation/status, and backup/restore in the local repository.
 6. Verify Ed25519 activation locally using only the public key. Never ship the private signing key in either client.
 7. Implement encrypted export/import with a recoverable per-clinic backup key and validate restore on a clean installation.
