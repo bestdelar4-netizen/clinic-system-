@@ -51,7 +51,20 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 <section id="page-users" class="page hidden"><div class="heading"><h1>حسابات الفريق</h1></div><div class="panel"><h2>إضافة طبيب أو موظف استقبال</h2><form id="userForm" class="grid2"><div><label>الاسم الظاهر</label><input id="newDisplayName" required maxlength="160"></div><div><label>اسم المستخدم</label><input id="newUsername" required maxlength="80"></div><div><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="newPassword" type="password" minlength="12" required></div><div><label>الصلاحية</label><select id="newRole"><option value="doctor">طبيب</option><option value="receptionist">استقبال</option></select></div><div><button class="btn">إنشاء الحساب</button></div></form></div><div class="panel"><h2>الفريق المسجل</h2><div id="usersTable" class="tablewrap"></div></div></section>
 </main></div></div>
 <div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Eng-Seif Mohamed</footer>
-<script>
+<script type="module">
+import { createLocalApi, isClinicNative, clinicLocalSetupRequired } from "../src/android/local-api.js";
+if (isClinicNative()) {
+  const localApi = createLocalApi();
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = (input, init = {}) => {
+    const url = typeof input === "string" ? input : input.url;
+    const parsed = new URL(url, window.location.href);
+    if (parsed.pathname.startsWith("/api/")) {
+      return localApi.request(parsed.pathname.slice(4) + parsed.search, init);
+    }
+    return originalFetch(input, init);
+  };
+}
 (function(){
 "use strict";
 const $=id=>document.getElementById(id), state={token:sessionStorage.getItem("clinic_token")||"",user:null,clinic:null,patients:[],invoices:[],report:null};
