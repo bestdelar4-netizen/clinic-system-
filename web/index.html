@@ -52,6 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 </main></div></div>
 <div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Eng-Seif Mohamed</footer>
 <script type="module">
+(async function startClinicApp() {
 let isNativeClinicApp = false;
 let clinicLocalSetupRequired = async () => false;
 if (window.Capacitor?.isNativePlatform?.()) {
@@ -115,6 +116,7 @@ $("invoicesTable").addEventListener("click",async e=>{const b=e.target.closest("
 $("loadReport").onclick=()=>loadReport().catch(e=>toast(e.message));
 $("userForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/users",{method:"POST",body:JSON.stringify({display_name:$("newDisplayName").value.trim(),username:$("newUsername").value.trim(),password:$("newPassword").value,role:$("newRole").value})});$("userForm").reset();await loadUsers();toast("تم إنشاء الحساب")}catch(err){toast(err.message)}});
 if(state.token)boot();else showLogin();
+})();
 })();
 </script>
 </body></html>
