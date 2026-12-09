@@ -4,14 +4,19 @@
   "private": true,
   "scripts": {
     "sync:web": "node scripts/sync-web.mjs",
-    "cap:sync": "npm run sync:web && npx cap sync",
+    "cap:sync": "npm run build && npx cap sync",
     "android:open": "npx cap open android",
-    "android:icon": "node scripts/apply-android-icon.mjs"
+    "android:icon": "node scripts/apply-android-icon.mjs",
+    "build": "vite build",
+    "android:build": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^6.0.2",
     "@capacitor/android": "^6.1.0",
     "@capacitor/cli": "^6.1.0",
     "@capacitor/core": "^6.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7"
   }
 }
