@@ -28,6 +28,51 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
 .toast{position:fixed;bottom:20px;left:20px;background:#173b43;color:white;padding:12px 18px;border-radius:12px;box-shadow:var(--shadow);z-index:20}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 @media(max-width:760px){.layout{grid-template-columns:1fr}aside{position:static;padding:7px}nav{display:flex;overflow:auto}nav button{white-space:nowrap;padding:9px 12px}.stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.wrap{padding:0 10px}.panel{padding:13px}.heading h1{font-size:20px}.itemrow{grid-template-columns:1fr 1fr}.itemrow input:first-child{grid-column:span 2}.userbox span{display:none}}
+
+/* Clinic Pro visual refresh */
+:root{--bg:#f4f7fb;--panel:#fff;--ink:#142b3b;--muted:#718294;--line:#e3eaf1;--brand:#087f8c;--brand2:#12a89b;--soft:#e8f6f5;--danger:#c94d58;--shadow:0 12px 34px rgba(18,48,72,.07)}
+html{scroll-behavior:smooth}body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 85% 0%,#e3f3f4 0,transparent 32%),var(--bg);font-size:15px;line-height:1.7}
+header{position:sticky;top:0;z-index:15;padding:13px clamp(14px,3vw,34px);background:linear-gradient(115deg,#102d42 0%,#075e69 58%,#087f83 100%);box-shadow:0 8px 28px #0c35451c}
+.brandmark{border-radius:16px;width:46px;height:46px}.brand b{font-size:20px;letter-spacing:.2px}.brand small{font-size:11px;letter-spacing:.2px;color:#d5e9ed}
+.wrap{max-width:1440px;margin:26px auto;padding:0 clamp(12px,2vw,26px)}
+.layout{grid-template-columns:245px minmax(0,1fr);gap:22px;align-items:start}
+aside{padding:13px;border-radius:22px;position:sticky;top:92px;background:#fff;box-shadow:0 12px 30px rgba(18,48,72,.06)}
+nav{gap:5px}nav button{display:flex;align-items:center;gap:10px;min-height:47px;padding:11px 14px;border-radius:13px;font-size:14px;transition:background .18s,transform .18s}
+nav button::before{content:"";width:7px;height:7px;border-radius:50%;background:#b8cbd2;flex:none}
+nav button.active{background:linear-gradient(100deg,#e4f5f3,#f0faf9);color:#087f83;box-shadow:inset -3px 0 #0a9693}
+nav button.active::before{background:#0a9693;box-shadow:0 0 0 4px #0a96931c}
+nav button:hover{transform:translateX(-2px)}
+main{min-width:0}.heading{margin:0 0 20px;min-height:42px}.heading h1{font-size:25px;font-weight:800;letter-spacing:-.3px}
+.heading .muted{background:#fff;padding:7px 13px;border:1px solid var(--line);border-radius:30px;font-size:12px}
+.panel,.stat,.login{border:1px solid #e5edf2;border-radius:20px;box-shadow:0 10px 30px rgba(18,48,72,.055)}
+.panel{padding:22px;margin-bottom:18px}.panel h2{font-size:17px;font-weight:800;margin-bottom:16px;color:#19394a}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:19px}
+.stat{padding:20px 19px;position:relative;overflow:hidden;background:linear-gradient(145deg,#fff,#f9fcfd)}
+.stat::after{content:"";position:absolute;inset-inline-end:-18px;bottom:-28px;width:90px;height:90px;border-radius:50%;background:#e4f5f3}
+.stat span{font-size:13px;font-weight:700;color:#748798}.stat strong{font-size:29px;font-weight:800;color:#087f83;position:relative;z-index:1}
+.btn{background:linear-gradient(110deg,#087f83,#0ba39b);padding:11px 18px;border-radius:12px;box-shadow:0 6px 15px #087f8322;transition:transform .16s,filter .16s}
+.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}.btn.secondary{background:#e8f6f5;color:#087f83;box-shadow:none}.btn.danger{background:#fff0f1;color:#bd3d4a;box-shadow:none}
+input,select,textarea{border:1px solid #dce7ee;background:#fbfdff;border-radius:12px;padding:12px 13px;min-height:45px;transition:border .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#0b9c98;box-shadow:0 0 0 4px #0b9c9818}
+label{font-size:13px;color:#687f8c;margin:12px 0 6px}
+table{font-size:13px;border-collapse:separate;border-spacing:0;min-width:540px}
+th{background:#f4f8fa;color:#718494;font-weight:800;white-space:nowrap}
+th:first-child{border-radius:0 10px 0 0}th:last-child{border-radius:10px 0 0 0}
+td,th{padding:13px 12px;border-bottom:1px solid #edf1f4}
+tbody tr:hover{background:#f8fbfc}
+.tablewrap{border:1px solid #edf1f4;border-radius:13px}
+.pill{padding:4px 11px;border-radius:30px;background:#e8f6f5;color:#087f83}
+.empty{padding:38px 20px;color:#8293a0;background:#f9fbfc;border:1px dashed #d9e5eb;border-radius:15px}
+.loginwrap{min-height:calc(100dvh - 150px);padding:28px 16px}
+.login{width:min(490px,100%);padding:clamp(22px,4vw,36px);border-radius:26px;box-shadow:0 22px 65px rgba(17,57,77,.1)}
+.login h1{font-size:29px;font-weight:800;color:#12394a}.login .muted{margin-bottom:22px}
+.login form h2{font-size:20px;font-weight:800;margin:20px 0 5px}
+.login .btn{min-height:50px;margin-top:22px;font-size:15px}
+.itemrow{gap:9px;margin:10px 0}.toast{border-radius:14px;bottom:24px;left:24px;padding:13px 18px;background:#12394a}
+footer{padding:26px 15px;font-size:12px}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:14px}aside{position:relative;top:auto;padding:8px;border-radius:16px}nav{display:flex;overflow-x:auto;scrollbar-width:none;gap:6px}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap;min-height:42px;padding:9px 13px;flex:none;font-size:13px}nav button::before{width:6px;height:6px}.wrap{margin:15px auto}.panel{padding:17px}}
+@media(max-width:600px){header{padding:10px 13px}.brand b{font-size:17px}.brand small{font-size:10px}.brandmark{width:40px;height:40px;flex-basis:40px}.userbox{gap:7px}.userbox .btn{padding:8px 10px;font-size:11px}.wrap{padding:0 10px}.stats{grid-template-columns:1fr 1fr;gap:9px}.stat{padding:14px}.stat strong{font-size:23px}.stat span{font-size:11px}.panel{padding:14px;border-radius:16px}.heading h1{font-size:21px}.heading .muted{font-size:10px;padding:5px 9px}.grid2{grid-template-columns:1fr}.formrow{align-items:stretch;flex-direction:column}.itemrow{grid-template-columns:1fr 1fr}.itemrow input:first-child{grid-column:span 2}.login{padding:22px 18px}.login h1{font-size:25px}.toast{left:12px;right:12px;bottom:16px;text-align:center}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -92,7 +137,7 @@ function invoiceTable(items){return items.length?'<table><thead><tr><th>رقم �
 function renderInvoices(){$("invoicesTable").innerHTML=invoiceTable(state.invoices);$("recentInvoices").innerHTML=invoiceTable(state.invoices.slice(0,5))}
 function addItemRow(){const row=document.createElement("div");row.className="itemrow";row.innerHTML='<input class="item-desc" placeholder="وصف الخدمة" required maxlength="200"><input class="item-qty" type="number" min="0.001" step="0.001" value="1" required><input class="item-price" type="number" min="0" step="0.01" placeholder="السعر بالجنيه" required><button type="button" class="btn danger remove-item">×</button>';row.querySelector(".remove-item").onclick=()=>{row.remove();calcTotal()};row.querySelectorAll("input").forEach(i=>i.addEventListener("input",calcTotal));$("invoiceRows").appendChild(row);calcTotal()}
 function calcTotal(){let sum=0;document.querySelectorAll(".itemrow").forEach(r=>{sum+=Math.round(Number(r.querySelector(".item-qty").value||0)*Number(r.querySelector(".item-price").value||0)*100)});const discount=Math.round(Number($("invoiceDiscount").value||0)*100);$("invoiceTotal").textContent=money(Math.max(0,sum-discount))}
-async function loadLicense(){try{const d=await api("/license/status");const active=d.status==="active";$("licenseStatus").innerHTML='<span class="pill">'+(active?"مفعل":"غير مفعل / منتهي")+'</span><p>تاريخ الانتهاء: '+esc(d.expires_at||"—")+'</p><p>المزايا: '+(d.features||[]).map(esc).join("، ")+'</p>';$("licenseNotice").classList.toggle("hidden",active);if(!active){$("licenseNotice").innerHTML='<b>العيادة غير مفعلة أو انتهى الترخيص.</b><p>'+(state.user.role==="clinic_admin"?'أدخل كود التفعيل من صفحة «تفعيل العيادة» للمتابعة.':'يرجى التواصل مع مدير العيادة لتجديد التفعيل.')+'</p>'}return d}catch(err){$("licenseStatus").textContent=err.message;return {status:"unknown"}}}
+async function loadLicense(){try{const d=await api("/license/status");const active=d.status==="active";$("licenseStatus").innerHTML='<span class="pill">'+(active?(d.plan==="trial"?"فترة تجريبية":"مفعل"):"غير مفعل / منتهي")+'</span><p>تاريخ الانتهاء: '+esc(d.expires_at||"—")+'</p>'+(d.plan==="trial"?'<p class="muted">هذه نسخة تجريبية محلية لمدة 30 يوماً لتجربة وظائف التطبيق. يلزم تجهيز نظام الترخيص النهائي قبل البيع.</p>':'')+'<p>المزايا: '+(d.features||[]).map(esc).join("، ")+'</p>';$("licenseNotice").classList.toggle("hidden",active);if(!active){$("licenseNotice").innerHTML='<b>العيادة غير مفعلة أو انتهى الترخيص.</b><p>'+(state.user.role==="clinic_admin"?'أدخل كود التفعيل من صفحة «تفعيل العيادة» للمتابعة.':'يرجى التواصل مع مدير العيادة لتجديد التفعيل.')+'</p>'}return d}catch(err){$("licenseStatus").textContent=err.message;return {status:"unknown"}}}
 $("licenseForm").addEventListener("submit",async e=>{e.preventDefault();try{const d=await api("/license/activate",{method:"POST",body:JSON.stringify({code:$("licenseCode").value.trim()})});$("licenseCode").value="";const license=await loadLicense();if(license.status==="active"){nav("home");await loadHome()}toast("تم تفعيل العيادة حتى "+d.expires_at)}catch(err){toast(err.message)}});
 async function loadHome(){await Promise.all([loadPatients(),loadInvoices()]);let r=null;if(state.user.role==="clinic_admin"){try{r=await api("/reports/financial")}catch(e){}}$("statPatients").textContent=state.patients.length;$("statInvoices").textContent=state.invoices.filter(i=>(i.created_at||"").slice(0,10)===new Date().toISOString().slice(0,10)).length;$("statPayments").textContent=r?money(r.payments.total_minor):"—";$("recentInvoices").innerHTML=invoiceTable(state.invoices.slice(0,5))}
 async function loadUsers(){const d=await api("/users");$("usersTable").innerHTML=d.items.length?'<table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th></tr></thead><tbody>'+d.items.map(u=>'<tr><td>'+esc(u.display_name)+'</td><td>'+esc(u.username)+'</td><td>'+ (u.role==="doctor"?"طبيب":u.role==="receptionist"?"استقبال":"مدير")+'</td><td>'+(u.active?"نشط":"موقوف")+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">لا توجد حسابات أخرى.</div>'}
