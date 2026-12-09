@@ -28,5 +28,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check dashboard JavaScript syntax
         run: |
-          python -c "from pathlib import Path; import re; html=Path('../web/index.html').read_text(encoding='utf-8'); match=re.search(r'<script(?: type="module")?>(.*?)</script>', html, re.S); assert match, 'Dashboard script not found'; Path('/tmp/clinic-dashboard.mjs').write_text(match.group(1), encoding='utf-8')"
+          python -c "from pathlib import Path; import re; html=Path('../web/index.html').read_text(encoding='utf-8'); match=re.search(r'<script[^>]*>(.*?)</script>', html, re.S); assert match, 'Dashboard script not found'; Path('/tmp/clinic-dashboard.mjs').write_text(match.group(1), encoding='utf-8')"
           node --check /tmp/clinic-dashboard.mjs
