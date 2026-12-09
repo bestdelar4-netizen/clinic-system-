@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Clinic Pro</title>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1689f8"/><stop offset="1" stop-color="#082c78"/></linearGradient>
+  <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bcecff"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="12" y="12" width="488" height="488" rx="112" fill="#061b4e"/>
+<rect x="25" y="25" width="462" height="462" rx="100" fill="url(#bg)" stroke="#72d8ff" stroke-width="8"/>
+<path d="M256 386S91 286 91 174c0-61 75-91 126-40l39 40 39-40c51-51 126-21 126 40 0 112-165 212-165 212Z" fill="none" stroke="url(#heart)" stroke-width="22" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="M91 253h84l29-49 39 94 37-65 24 20h117" fill="none" stroke="#75edff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M338 77v92M292 123h92" stroke="#fff" stroke-width="25" stroke-linecap="round"/>
+<circle cx="256" cy="382" r="16" fill="#ffd65c"/>
+</svg>
