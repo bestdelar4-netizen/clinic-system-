@@ -43,3 +43,20 @@ Do not mark Android standalone complete until every listed operation works with 
 - Invoice creation and payment recording use database transactions. Payment amounts cannot exceed the outstanding balance, and invoice status is updated to unpaid/partially_paid/paid.
 - Access is role checked: clinic admin, doctor, and receptionist can view/create invoices; only clinic admin and receptionist can record payments.
 - This module is not yet connected to the visible Android UI and has not yet been exercised on an Android device. It is an implementation step, not evidence of a finished APK.
+
+## Android dashboard integration progress (2026-12-09)
+
+- Added `src/android/local-api.js` as a local API adapter for the existing dashboard routes. It routes native Android requests to the local auth, patient/appointment/visit repository, billing repository, financial summary queries, and local staff management.
+- The Android login screen now exposes a first-run clinic/admin setup form. Android requests under `/api` are intercepted and routed to the local adapter; desktop/browser requests continue to use the Flask API.
+- Added local staff list/create operations using the same PBKDF2 password hashing helper as the initial administrator.
+- Added Vite bundling and changed Capacitor's web directory to `dist`, so native plugin imports are bundled instead of being loaded as unresolved browser bare imports.
+- Added a GitHub Actions workflow to generate the Capacitor Android platform when absent, sync native plugins, build a debug APK, and upload it as an artifact.
+
+## Explicit blockers — do not use with real patient data yet
+
+- The Android SQLite connection still uses `no-encryption`. Password hashing does not encrypt patient records at rest. SQLCipher plus protected key storage must be implemented and verified before production use.
+- Offline Ed25519 license verification is not yet wired. The Android adapter deliberately refuses activation rather than accepting an unverified code. A trusted public verification key must be embedded; the private signing key must remain outside the repository.
+- Encrypted local backup and restore are not implemented. The Android adapter refuses these operations instead of creating a misleading plaintext backup.
+- The dashboard's Android local route adapter and UI have not yet passed native runtime tests. The GitHub Android build workflow must complete, then the generated APK must be installed and exercised on a physical device in airplane mode.
+- The current Android setup is an integration-in-progress, not a release candidate. Do not distribute it to clinics or store patient information until encryption, licensing, backup/restore, and device testing are complete.
+
