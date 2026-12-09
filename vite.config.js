@@ -1,12 +1,9 @@
-import { defineConfig } from "vite";
-import { resolve } from "node:path";
-
-export default defineConfig({
-  root: resolve(__dirname, "web"),
-  publicDir: resolve(__dirname, "web/public"),
+export default {
+  root: "web",
+  publicDir: "public",
   build: {
-    outDir: resolve(__dirname, "dist"),
+    outDir: "../dist",
     emptyOutDir: true,
     sourcemap: false
   }
-});
+};
