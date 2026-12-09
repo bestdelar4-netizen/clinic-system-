@@ -52,8 +52,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 </main></div></div>
 <div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Eng-Seif Mohamed</footer>
 <script type="module">
-import { createLocalApi, isClinicNative, clinicLocalSetupRequired } from "../src/android/local-api.js";
-if (isClinicNative()) {
+let isNativeClinicApp = false;
+let clinicLocalSetupRequired = async () => false;
+if (window.Capacitor?.isNativePlatform?.()) {
+  const { createLocalApi, clinicLocalSetupRequired: needsSetup } =
+    await import("../src/android/local-api.js");
+  isNativeClinicApp = true;
+  clinicLocalSetupRequired = needsSetup;
   const localApi = createLocalApi();
   const originalFetch = window.fetch.bind(window);
   window.fetch = (input, init = {}) => {
