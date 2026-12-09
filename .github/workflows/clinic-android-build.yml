@@ -32,6 +32,19 @@ jobs:
           fi
       - name: Sync Capacitor plugins and assets
         run: npx cap sync android
+      - name: Lock Android app to portrait 9:16 orientation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          import re
+          pattern = r'(<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*)(>)'
+          s, n = re.subn(pattern, lambda m: re.sub(r'\\s+android:screenOrientation="[^"]+"', '', m.group(1)) + ' android:screenOrientation="portrait"' + m.group(2), s, count=1)
+          if n != 1:
+              raise SystemExit("Could not find MainActivity in AndroidManifest.xml")
+          p.write_text(s)
+          PY
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
