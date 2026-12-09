@@ -167,7 +167,8 @@ export function createLocalApi() {
         return json({
           status: active ? "active" : "not_activated",
           expires_at: active ? license.expires_at : null,
-          features: active && Array.isArray(payload.features) ? payload.features : []
+          features: active && Array.isArray(payload.features) ? payload.features : [],
+          plan: active ? (payload.plan || "licensed") : null
         });
       }
       if (pathname === "/license/activate" && method === "POST") {
