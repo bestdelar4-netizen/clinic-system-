@@ -125,10 +125,13 @@ export async function createInitialClinic(input) {
     const userId = insertedId(userResult);
     if (!userId) throw new Error("تعذر إنشاء حساب مدير العيادة.");
 
+    const trialExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const trialFeatures = ["patients", "appointments", "visits", "invoices", "reports", "staff"];
     await db.run(
-      `INSERT INTO licenses (clinic_id, license_code_hash, status, license_payload)
-       VALUES (?, '', 'pending', '{}')`,
-      [clinicId]
+      `INSERT INTO licenses
+       (clinic_id, license_code_hash, status, expires_at, activated_at, license_payload)
+       VALUES (?, '', 'active', ?, ?, ?)`,
+      [clinicId, trialExpiresAt, timestamp, JSON.stringify({ plan: 'trial', features: trialFeatures })]
     );
 
     activeSession = { clinicId: Number(clinicId), userId: Number(userId), role: "clinic_admin" };
