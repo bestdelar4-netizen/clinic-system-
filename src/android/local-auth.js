@@ -98,7 +98,11 @@ export async function createInitialClinic(input) {
   const timestamp = new Date().toISOString();
   const db = await openClinicDatabase();
 
-  await db.beginTransaction();
+  // Capacitor SQLite's run() already wraps each statement in its own
+  // transaction. Starting a manual transaction here causes
+  // "beginTransactionAlready in transaction" on Android.
+  // Keep each write self-contained and compensate if setup stops midway.
+  let clinicId = null;
   try {
     const existing = await db.query("SELECT id FROM clinics LIMIT 1");
     if (existing.values?.length) {
@@ -109,7 +113,7 @@ export async function createInitialClinic(input) {
       "INSERT INTO clinics (name, active, created_at) VALUES (?, 1, ?)",
       [clinicName, timestamp]
     );
-    const clinicId = insertedId(clinicResult);
+    clinicId = insertedId(clinicResult);
     if (!clinicId) throw new Error("تعذر إنشاء سجل العيادة.");
 
     const userResult = await db.run(
@@ -127,14 +131,21 @@ export async function createInitialClinic(input) {
       [clinicId]
     );
 
-    await db.commitTransaction();
     activeSession = { clinicId: Number(clinicId), userId: Number(userId), role: "clinic_admin" };
     return {
       clinic: { id: Number(clinicId), name: clinicName },
       user: { id: Number(userId), username, display_name: displayName, role: "clinic_admin" }
     };
   } catch (error) {
-    await db.rollbackTransaction();
+    if (clinicId) {
+      try {
+        await db.run("DELETE FROM licenses WHERE clinic_id = ?", [clinicId]);
+        await db.run("DELETE FROM users WHERE clinic_id = ?", [clinicId]);
+        await db.run("DELETE FROM clinics WHERE id = ?", [clinicId]);
+      } catch (cleanupError) {
+        console.error("Clinic setup cleanup failed:", cleanupError);
+      }
+    }
     throw error;
   }
 }
