@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/clinic-pro-icon.svg">
 <link rel="apple-touch-icon" href="/clinic-pro-icon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>Clinic Pro | Eng-Mahmoud Alaa</title>
+<title>Clinic Pro | Eng-Seif Mohamed × Eng-Mahmoud Alaa</title>
 <style>
 :root{--bg:#f2f6f8;--panel:#fff;--ink:#142d38;--muted:#68808a;--line:#dce7eb;--brand:#087e83;--brand2:#0aa69a;--soft:#e5f5f3;--danger:#b93838;--shadow:0 14px 40px #173a4a12}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -70,7 +70,7 @@ header:after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;opa
 </style>
 </head>
 <body>
-<header><div class="brand"><img class="brandmark" src="/clinic-pro-icon.svg" alt="Clinic Pro"><div><b>Clinic Pro</b><small>إدارة العيادة باحترافية · Eng-Mahmoud Alaa</small></div></div><div class="userbox"><span id="who"></span><button class="btn secondary" id="themeToggle" type="button" aria-label="تغيير المظهر">☾ الوضع الداكن</button><button class="btn secondary" id="logout">تسجيل الخروج</button></div></header>
+<header><div class="brand"><img class="brandmark" src="/clinic-pro-icon.svg" alt="Clinic Pro"><div><b>Clinic Pro</b><small>إدارة العيادة باحترافية · Eng-Seif Mohamed × Eng-Mahmoud Alaa</small></div></div><div class="userbox"><span id="who"></span><button class="btn secondary" id="themeToggle" type="button" aria-label="تغيير المظهر">☾ الوضع الداكن</button><button class="btn secondary" id="logout">تسجيل الخروج</button></div></header>
 <section id="loginScreen" class="loginwrap"><div class="login"><h1>مرحباً بك</h1><div class="muted">سجّل الدخول إلى نظام العيادة</div><form id="loginForm"><label>اسم المستخدم</label><input id="username" autocomplete="username" required><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required><button class="btn">دخول آمن</button><div id="loginError" class="error"></div></form>
 <form id="localSetupForm" class="hidden"><h2>إعداد العيادة لأول مرة</h2><p class="muted">يتم إنشاء قاعدة بيانات محلية على هذا الجهاز. احتفظ بكلمة المرور في مكان آمن.</p><label>اسم العيادة</label><input id="setupClinicName" required maxlength="160"><label>اسم المدير</label><input id="setupDisplayName" required maxlength="120"><label>اسم المستخدم (إنجليزي)</label><input id="setupUsername" required minlength="3" maxlength="40"><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="setupPassword" type="password" required minlength="12"><button class="btn">إنشاء العيادة والحساب</button><div id="setupError" class="error"></div></form></div></section>
 <div id="appScreen" class="wrap hidden"><div class="layout">
@@ -89,7 +89,7 @@ header:after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;opa
 <section id="page-reports" class="page hidden"><div class="heading"><h1>التقارير المالية</h1></div><div class="panel"><div class="formrow"><div><label>تاريخ التقرير</label><input type="date" id="reportDate"></div><button class="btn" id="loadReport">عرض التقرير</button></div><div id="reportResult" style="margin-top:16px"></div></div></section>
 <section id="page-users" class="page hidden"><div class="heading"><h1>حسابات الفريق</h1></div><div class="panel"><h2>إضافة طبيب أو موظف استقبال</h2><form id="userForm" class="grid2"><div><label>الاسم الظاهر</label><input id="newDisplayName" required maxlength="160"></div><div><label>اسم المستخدم</label><input id="newUsername" required maxlength="80"></div><div><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="newPassword" type="password" minlength="12" required></div><div><label>الصلاحية</label><select id="newRole"><option value="doctor">طبيب</option><option value="receptionist">استقبال</option></select></div><div><button class="btn">إنشاء الحساب</button></div></form></div><div class="panel"><h2>الفريق المسجل</h2><div id="usersTable" class="tablewrap"></div></div></section>
 </main></div></div>
-<div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Eng-Mahmoud Alaa</footer>
+<div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Developed by Eng-Seif Mohamed &amp; Eng-Mahmoud Alaa</footer>
 <script type="module">
 (async function startClinicApp() {
 let isNativeClinicApp = false;
