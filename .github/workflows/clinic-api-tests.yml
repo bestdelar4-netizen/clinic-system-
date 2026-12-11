@@ -30,6 +30,8 @@ jobs:
           pip install -r requirements.txt
       - name: Run API tests
         run: python -m unittest discover -s tests -v
+      - name: Install app dependencies for backup tests
+        run: npm install --prefix .. --ignore-scripts
       - name: Run encrypted backup tests
         run: node --test ../tests/local-backup.test.mjs
       - name: Check dashboard JavaScript syntax
