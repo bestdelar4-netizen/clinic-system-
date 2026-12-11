@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/clinic-pro-icon.svg">
 <link rel="apple-touch-icon" href="/clinic-pro-icon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>Clinic Pro | Eng-Seif Mohamed</title>
+<title>Clinic Pro | Eng-Mahmoud Alaa</title>
 <style>
 :root{--bg:#f2f6f8;--panel:#fff;--ink:#142d38;--muted:#68808a;--line:#dce7eb;--brand:#087e83;--brand2:#0aa69a;--soft:#e5f5f3;--danger:#b93838;--shadow:0 14px 40px #173a4a12}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -48,10 +48,29 @@ header:after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;opa
  .panel,.stat,.login{max-width:100%;min-width:0}
  .tablewrap{max-width:100%;overflow-x:auto}
 }
+
+/* Premium Clinic Pro dark theme */
+:root[data-theme="dark"]{color-scheme:dark;--bg:#07131b;--panel:#101f2b;--ink:#e8f2f5;--muted:#9bb0ba;--line:#263b48;--brand:#20b8ad;--brand2:#42d7c6;--soft:#123b3e;--danger:#ff7777;--shadow:0 16px 42px #0008}
+:root[data-theme="dark"] body{background:radial-gradient(ellipse at 50% -15%,#153b48 0%,#07131b 58%);color:var(--ink)}
+:root[data-theme="dark"] header{background:linear-gradient(115deg,#07131b,#103c48 58%,#075b60)}
+:root[data-theme="dark"] .panel,:root[data-theme="dark"] aside,:root[data-theme="dark"] .stat,:root[data-theme="dark"] .login{background:linear-gradient(145deg,#122532,#0d1b25);border-color:#29414e;box-shadow:0 12px 32px #0005}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#091720;color:#edf7f8;border-color:#2c4653}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#718995}
+:root[data-theme="dark"] nav button{color:#a8bdc6}
+:root[data-theme="dark"] nav button.active,:root[data-theme="dark"] nav button:hover{background:#164448;color:#6ce5d5}
+:root[data-theme="dark"] th,:root[data-theme="dark"] td{border-color:#263d49}
+:root[data-theme="dark"] .btn.secondary{background:#17464a;color:#82eee0}
+:root[data-theme="dark"] .btn.danger{background:#49252b;color:#ffaaaa}
+:root[data-theme="dark"] .pill{background:#17464a;color:#82eee0}
+:root[data-theme="dark"] .toast{background:#d9fffa;color:#06252a}
+:root[data-theme="dark"] footer{color:#78919d}
+#themeToggle{white-space:nowrap;padding:8px 12px}
+@media(max-width:760px){.userbox{gap:6px}.userbox #themeToggle{font-size:11px;padding:7px 9px}.userbox #logout{font-size:11px;padding:7px 9px}}
+
 </style>
 </head>
 <body>
-<header><div class="brand"><img class="brandmark" src="/clinic-pro-icon.svg" alt="Clinic Pro"><div><b>Clinic Pro</b><small>إدارة العيادة باحترافية · Eng-Seif Mohamed</small></div></div><div class="userbox"><span id="who"></span><button class="btn secondary" id="logout">تسجيل الخروج</button></div></header>
+<header><div class="brand"><img class="brandmark" src="/clinic-pro-icon.svg" alt="Clinic Pro"><div><b>Clinic Pro</b><small>إدارة العيادة باحترافية · Eng-Mahmoud Alaa</small></div></div><div class="userbox"><span id="who"></span><button class="btn secondary" id="themeToggle" type="button" aria-label="تغيير المظهر">☾ الوضع الداكن</button><button class="btn secondary" id="logout">تسجيل الخروج</button></div></header>
 <section id="loginScreen" class="loginwrap"><div class="login"><h1>مرحباً بك</h1><div class="muted">سجّل الدخول إلى نظام العيادة</div><form id="loginForm"><label>اسم المستخدم</label><input id="username" autocomplete="username" required><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required><button class="btn">دخول آمن</button><div id="loginError" class="error"></div></form>
 <form id="localSetupForm" class="hidden"><h2>إعداد العيادة لأول مرة</h2><p class="muted">يتم إنشاء قاعدة بيانات محلية على هذا الجهاز. احتفظ بكلمة المرور في مكان آمن.</p><label>اسم العيادة</label><input id="setupClinicName" required maxlength="160"><label>اسم المدير</label><input id="setupDisplayName" required maxlength="120"><label>اسم المستخدم (إنجليزي)</label><input id="setupUsername" required minlength="3" maxlength="40"><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="setupPassword" type="password" required minlength="12"><button class="btn">إنشاء العيادة والحساب</button><div id="setupError" class="error"></div></form></div></section>
 <div id="appScreen" class="wrap hidden"><div class="layout">
@@ -70,7 +89,7 @@ header:after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;opa
 <section id="page-reports" class="page hidden"><div class="heading"><h1>التقارير المالية</h1></div><div class="panel"><div class="formrow"><div><label>تاريخ التقرير</label><input type="date" id="reportDate"></div><button class="btn" id="loadReport">عرض التقرير</button></div><div id="reportResult" style="margin-top:16px"></div></div></section>
 <section id="page-users" class="page hidden"><div class="heading"><h1>حسابات الفريق</h1></div><div class="panel"><h2>إضافة طبيب أو موظف استقبال</h2><form id="userForm" class="grid2"><div><label>الاسم الظاهر</label><input id="newDisplayName" required maxlength="160"></div><div><label>اسم المستخدم</label><input id="newUsername" required maxlength="80"></div><div><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="newPassword" type="password" minlength="12" required></div><div><label>الصلاحية</label><select id="newRole"><option value="doctor">طبيب</option><option value="receptionist">استقبال</option></select></div><div><button class="btn">إنشاء الحساب</button></div></form></div><div class="panel"><h2>الفريق المسجل</h2><div id="usersTable" class="tablewrap"></div></div></section>
 </main></div></div>
-<div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Eng-Seif Mohamed</footer>
+<div id="toast" class="toast hidden" role="status"></div><footer>Clinic Pro · Eng-Mahmoud Alaa</footer>
 <script type="module">
 (async function startClinicApp() {
 let isNativeClinicApp = false;
@@ -94,6 +113,10 @@ if (window.Capacitor?.isNativePlatform?.()) {
 (function(){
 "use strict";
 const $=id=>document.getElementById(id), state={token:sessionStorage.getItem("clinic_token")||"",user:null,clinic:null,patients:[],invoices:[],report:null};
+
+const themeKey="clinicpro_theme";
+function applyTheme(theme){const chosen=theme==="dark"?"dark":"light";document.documentElement.dataset.theme=chosen;const toggle=$("themeToggle");if(toggle){toggle.textContent=chosen==="dark"?"☀ الوضع الفاتح":"☾ الوضع الداكن";toggle.setAttribute("aria-pressed",String(chosen==="dark"));}}
+let savedTheme="light";try{savedTheme=localStorage.getItem(themeKey)||"light"}catch(e){}applyTheme(savedTheme);
 const money=minor=>(Number(minor||0)/100).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" ج.م";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const headers=Object.assign({"Content-Type":"application/json"},options.headers||{});if(state.token)headers.Authorization="Bearer "+state.token;const response=await fetch("/api"+path,Object.assign({},options,{headers}));let body={};try{body=await response.json()}catch(e){}if(!response.ok){if(response.status===401){logout(false)}throw new Error(body.error||"حدث خطأ في الاتصال")}return body}
@@ -120,6 +143,7 @@ async function loadReport(){if(state.user.role!=="clinic_admin"){$("reportResult
 async function boot(){try{const me=await api("/auth/me");state.user=me.user;state.clinic=me.clinic;showApp();const license=await loadLicense();if(license.status==="active")await loadHome();else if(state.user.role==="clinic_admin")nav("license")}catch(e){logout(false)}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="";try{const r=await api("/auth/login",{method:"POST",body:JSON.stringify({username:$("username").value.trim(),password:$("password").value})});state.token=r.token;sessionStorage.setItem("clinic_token",r.token);state.user=r.user;state.clinic=r.clinic;showApp();const license=await loadLicense();if(license.status==="active")await loadHome();else if(state.user.role==="clinic_admin")nav("license")}catch(err){$("loginError").textContent=err.message}});
 $("logout").onclick=()=>logout();
+$("themeToggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";applyTheme(next);try{localStorage.setItem(themeKey,next)}catch(e){}});
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b&&!b.classList.contains("hidden"))nav(b.dataset.page)});
 $("patientForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/patients",{method:"POST",body:JSON.stringify({full_name:$("patientName").value.trim(),phone:$("patientPhone").value.trim()})});$("patientForm").reset();await loadPatients();toast("تم حفظ المريض")}catch(err){toast(err.message)}});
 
