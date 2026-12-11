@@ -6,6 +6,7 @@ import {
 import { createClinicRepository } from "./clinic-repository.js";
 import { createLocalBillingRepository } from "./local-billing.js";
 import { openClinicDatabase } from "./local-database.js";
+import { createEncryptedBackup, restoreEncryptedBackup } from "./local-backup.js";
 
 const rows = result => result?.values || [];
 const json = value => ({ ok: true, ...value });
@@ -202,8 +203,18 @@ export function createLocalApi() {
         await requireLicense("staff");
         return json(await createLocalUser(body));
       }
-      if (pathname === "/admin/backup" || pathname === "/admin/restore") {
-        throw new Error("النسخ الاحتياطي المشفر والاستعادة لم يتم توصيلهما بعد؛ لم يتم إنشاء نسخة غير مشفرة.");
+      if (pathname === "/admin/backup" && method === "POST") {
+        const { context } = repos();
+        if (context.role !== "clinic_admin") throw new Error("النسخ الاحتياطي متاح لمدير العيادة فقط.");
+        const backup = await createEncryptedBackup(context.clinicId, body.passphrase);
+        return new Response(backup, { status: 200, headers: { "Content-Type": "application/octet-stream", "Content-Disposition": 'attachment; filename="clinic-backup.enc"' } });
+      }
+      if (pathname === "/admin/restore" && method === "POST") {
+        const { context } = repos();
+        if (context.role !== "clinic_admin") throw new Error("استعادة النسخة متاحة لمدير العيادة فقط.");
+        const result = await restoreEncryptedBackup(context.clinicId, body.passphrase, body.backup);
+        logoutLocal(); token = null; session = null;
+        return json(result);
       }
       throw new Error("المسار المحلي غير مدعوم: " + pathname);
     } catch (error) {
