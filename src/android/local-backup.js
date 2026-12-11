@@ -57,9 +57,9 @@ function validatePayload(payload, clinicId) {
     throw new Error("ملف النسخة لا يحتوي على بيانات العيادة الصحيحة.");
   }
 }
-export async function createEncryptedBackup(clinicId, passphrase) {
+export async function createEncryptedBackup(clinicId, passphrase, database = null) {
   validatePassphrase(passphrase);
-  const db = await openClinicDatabase();
+  const db = database || await openClinicDatabase();
   const tables = {};
   for (const table of TABLES) {
     const result = table === "clinics"
@@ -79,7 +79,7 @@ export async function createEncryptedBackup(clinicId, passphrase) {
     ciphertext: toBase64(new Uint8Array(ciphertext))
   });
 }
-export async function restoreEncryptedBackup(clinicId, passphrase, serialized) {
+export async function restoreEncryptedBackup(clinicId, passphrase, serialized, database = null) {
   validatePassphrase(passphrase);
   if (typeof serialized !== "string" || serialized.length > 80_000_000) throw new Error("حجم ملف النسخة غير مقبول.");
   let envelope;
@@ -100,7 +100,7 @@ export async function restoreEncryptedBackup(clinicId, passphrase, serialized) {
   try { payload = JSON.parse(decoder.decode(plaintext)); } catch { throw new Error("محتوى النسخة بعد فك التشفير تالف."); }
   validatePayload(payload, clinicId);
 
-  const db = await openClinicDatabase();
+  const db = database || await openClinicDatabase();
   const currentClinic = await db.query("SELECT id FROM clinics WHERE id = ? LIMIT 1", [clinicId]);
   if (!currentClinic.values?.length) throw new Error("العيادة الحالية غير موجودة؛ أوقفنا الاستعادة لحماية البيانات.");
 
