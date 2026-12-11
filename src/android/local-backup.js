@@ -7,7 +7,7 @@ const TABLES = [
   "clinics", "users", "patients", "appointments", "visits",
   "invoices", "invoice_items", "payments", "licenses", "audit_logs"
 ];
-const DELETE_ORDER = [...TABLES].reverse();
+const DELETE_ORDER = [...TABLES].filter(table => table !== "clinics").reverse();
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -50,7 +50,7 @@ function validatePayload(payload, clinicId) {
     if (!Array.isArray(records) || records.length > 1_000_000) throw new Error("بيانات النسخة غير مكتملة: " + table);
     for (const row of records) {
       if (!row || typeof row !== "object" || Array.isArray(row) ||
-          Number(row.clinic_id) !== clinicId) throw new Error("تحتوي النسخة على سجل غير صالح أو تابع لعيادة أخرى.");
+          (table === "clinics" ? Number(row.id) !== clinicId : Number(row.clinic_id) !== clinicId)) throw new Error("تحتوي النسخة على سجل غير صالح أو تابع لعيادة أخرى.");
     }
   }
   if (payload.tables.clinics.length !== 1 || Number(payload.tables.clinics[0].id) !== clinicId) {
@@ -62,7 +62,9 @@ export async function createEncryptedBackup(clinicId, passphrase) {
   const db = await openClinicDatabase();
   const tables = {};
   for (const table of TABLES) {
-    const result = await db.query(`SELECT * FROM ${table} WHERE clinic_id = ?`, [clinicId]);
+    const result = table === "clinics"
+      ? await db.query("SELECT * FROM clinics WHERE id = ?", [clinicId])
+      : await db.query(`SELECT * FROM ${table} WHERE clinic_id = ?`, [clinicId]);
     tables[table] = result.values || [];
   }
   const payload = { format: FORMAT, version: VERSION, clinicId, createdAt: new Date().toISOString(), tables };
@@ -108,7 +110,7 @@ export async function restoreEncryptedBackup(clinicId, passphrase, serialized) {
     await db.execute("BEGIN IMMEDIATE");
     began = true;
     for (const table of DELETE_ORDER) await db.run(`DELETE FROM ${table} WHERE clinic_id = ?`, [clinicId]);
-    for (const table of TABLES) {
+    for (const table of TABLES.filter(name => name !== "clinics")) {
       const records = payload.tables[table];
       for (const row of records) {
         const columns = Object.keys(row);
