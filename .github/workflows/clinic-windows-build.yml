@@ -36,6 +36,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r server/requirements.txt
           python -m pip install -r desktop/build-requirements.txt
+          python -m pip install pillow cairosvg
+
+      - name: Generate Windows application icon
+        run: python scripts/generate-icons.py --windows
 
       - name: Compile Python sources
         run: python -m compileall -q server desktop
@@ -45,6 +49,7 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --onedir --console ^
             --name ClinicPro ^
+            --icon assets/clinic-pro-icon.ico ^
             --paths . ^
             --paths server ^
             --add-data "web;web" ^

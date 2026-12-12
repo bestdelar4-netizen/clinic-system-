@@ -32,6 +32,10 @@ jobs:
           fi
       - name: Sync Capacitor plugins and assets
         run: npx cap sync android
+      - name: Generate Clinic Pro launcher icon from brand artwork
+        run: |
+          python -m pip install --disable-pip-version-check pillow cairosvg
+          python scripts/generate-icons.py --android
       - name: Lock Android app to portrait 9:16 orientation
         run: |
           python3 - <<'PY'
