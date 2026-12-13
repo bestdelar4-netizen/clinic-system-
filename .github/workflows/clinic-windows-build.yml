@@ -36,7 +36,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r server/requirements.txt
           python -m pip install -r desktop/build-requirements.txt
-          python -m pip install pillow cairosvg
+          python -m pip install pillow
 
       - name: Generate Windows application icon
         run: python scripts/generate-icons.py --windows
