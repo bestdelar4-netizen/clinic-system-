@@ -1,0 +1,40 @@
+name: Clinic API tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/clinic-pro
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run API tests
+        run: python -m unittest discover -s tests -v
+      - name: Install app dependencies for backup tests
+        run: npm install --prefix .. --ignore-scripts
+      - name: Run encrypted backup tests
+        run: node --test ../tests/local-backup.test.mjs
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python -c "from pathlib import Path; import re; html=Path('../web/index.html').read_text(encoding='utf-8'); match=re.search(r'<script[^>]*>(.*?)</script>', html, re.S); assert match, 'Dashboard script not found'; Path('/tmp/clinic-dashboard.mjs').write_text(match.group(1), encoding='utf-8')"
+          node --check /tmp/clinic-dashboard.mjs

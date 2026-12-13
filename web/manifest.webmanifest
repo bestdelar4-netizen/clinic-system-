@@ -1,0 +1,19 @@
+{
+  "name": "Clinic Pro",
+  "short_name": "Clinic Pro",
+  "description": "نظام إدارة العيادات - Eng-Seif Mohamed",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f6f8",
+  "theme_color": "#102a35",
+  "icons": [
+    {
+      "src": "/clinic-pro-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

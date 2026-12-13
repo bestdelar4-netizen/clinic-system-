@@ -1,5 +1,5 @@
 {
   "appId": "com.clinic.records",
-  "appName": "سجل العيادة",
-  "webDir": "www"
+  "appName": "Clinic Pro",
+  "webDir": "dist"
 }

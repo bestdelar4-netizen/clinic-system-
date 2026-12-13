@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Clinic data and secrets
+server/clinic.db
+server/clinic.db-*
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+*.backup
+*.bak
+
+# Local tooling
+.DS_Store
+Thumbs.db
+# Offline license signing secrets (never commit)
+*license-private*.pem
+clinic-license-private.pem
+
+# Desktop build outputs
+.build-venv/
+build/
+dist/
